@@ -1,0 +1,52 @@
+﻿<form id='eform' class='x-form'>
+    <vc:xi-hide-id />
+    <vc:xi-select dto='new() { Title = "專案", Fid = "ProjectId", Rows = ViewBag.Projects, Required = true }' />
+    <vc:xi-text dto='new() { Title = "資料表", Fid = "Code", MaxLen = 100, Required = true }' />
+    <vc:xi-text dto='new() { Title = "資料表名稱", Fid = "Name", MaxLen = 30 }' />
+    <vc:xi-check dto='new() { Title = "異動記錄", Fid = "TranLog", Value = "1", Label = "是" }' />
+    <vc:xi-check dto='new() { Title = "資料狀態", Fid = "Status", IsCheck = true, Value = "1", Label = "啟用" }' />
+
+    <div class="row">
+        <vc:xi-read dto='new() { Title = "建檔人員", Fid = "CreatorName", InRow = true, Cols = "2,3" }' />
+        <vc:xi-read dto='new() { Title = "建檔時間", Fid = "Created", Format = BrFormatEstr.Dt, InRow = true, Cols = "2,3" }' />
+    </div>
+</form>
+
+<div class='x-btns-box'>
+    <vc:xg-add-row dto='new() { Text = "_vo.mCol.onAddRow" }' />
+</div>
+<form class='x-form border-0'>
+    <table class="table table-bordered x-table x-no-hline" cellspacing="0">
+        <thead>
+            <tr>
+                @* 3.XgTh component *@
+                <vc:xg-th dto='new() { Title = "欄位", Required = true }' />
+                <vc:xg-th dto='new() { Title = "欄位名稱" }' />
+                <vc:xg-th dto='new() { Title = "資料型態", Required = true }' />
+                <th>可空值</th>
+                <th>預設值</th>
+                <th>排序</th>
+                <th>說明</th>
+                <th>維護</th>
+                <th>資料狀態</th>
+            </tr>
+        </thead>
+        <tbody id="tbodyCol"></tbody>
+    </table>
+</form>
+<vc:xg-save2 />
+
+<script id="tplCol" type="text/template">
+    <tr>
+        @await Component.InvokeAsync(XiEstr.Hide, new XiHideDto { Fid = "Id" })
+        <td>@await Component.InvokeAsync(XiEstr.Text, new XiTextDto { Fid = "Fid", Value = "{{Fid}}", MaxLen = 100, Required = true })</td>
+        <td>@await Component.InvokeAsync(XiEstr.Text, new XiTextDto { Fid = "Name", Value = "{{Name}}", MaxLen = 30 })</td>
+        <td>@await Component.InvokeAsync(XiEstr.Text, new XiTextDto { Fid = "DataType", Value = "{{DataType}}", MaxLen = 20, Required = true })</td>
+        <td class="text-center">@await Component.InvokeAsync(XiEstr.Check, new XiCheckDto { Fid = "Nullable", Required = false, Value = "1" })</td>
+        <td width="120px">@await Component.InvokeAsync(XiEstr.Text, new XiTextDto { Fid = "DefaultValue", Value = "{{DefaultValue}}", MaxLen = 100 })</td>
+        <td width="80px">@await Component.InvokeAsync(XiEstr.Text, new XiTextDto { Fid = "Sort", Value = "{{Sort}}", MaxLen = 3, Required = false, InputAttr = "width:50px", ClsBox = "x-center" })</td>
+        <td>@await Component.InvokeAsync(XiEstr.Text, new XiTextDto { Fid = "Note", Value = "{{Note}}", MaxLen = 100 })</td>
+        <td class="text-center">@await Component.InvokeAsync("XgDeleteRow", "_vo.mCol.onDeleteRow")</td>
+        <td class="text-center">@await Component.InvokeAsync(XiEstr.Check, new XiCheckDto { Fid = "Status", IsCheck = true, Value = "1" })</td>
+    </tr>
+</script>

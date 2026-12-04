@@ -1,0 +1,40 @@
+﻿@* 使用 esm, 否則 class 重複載入時會失敗，另外在後面加時間亂數觸發 document ready !! *@
+<script @_Fun2.Script("Column")></script>
+<vc:xg-prog-path />
+<div class="x-prog">
+    <div id="divRead">
+        <form id='formRead' class='x-form mb-0'>
+            <div class="row">
+                <vc:xi-select dto='new() { Title = "專案", Fid = "ProjectId", Rows = ViewBag.Projects, InRow = true }' />
+                <vc:xg-find-tbar dto='new() { HasReset = true, HasFind2 = true }' />
+            </div>
+            <vc:xi-text dto='new() { Title = "資料表", Fid = "TableCode", MaxLen = 30 }' />
+        </form>
+
+        <form id='formRead2' class='x-form mb-0'>
+            <vc:xi-text dto='new() { Title = "欄位", Fid = "Fid", TitleTip = "使用模糊查詢", MaxLen = 30 }' />
+            <vc:xi-text dto='new() { Title = "欄位名稱", Fid = "Name", TitleTip = "使用模糊查詢", MaxLen = 30 }' />
+        </form>
+        <div class="x-h10"></div>
+
+        <table id="tableRead" class="table table-bordered x-table" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>專案</th>
+                    <th>資料表</th>
+                    <th>欄位</th>
+                    <th>欄位名稱</th>
+                    <th>資料型態</th>
+                    <th>建檔人員</th>
+                    <th width='110px'>資料狀態</th>
+                    <th width='90px'>維護</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="divEdit" class="d-none">
+        <partial name="Edit" />
+    </div>
+</div>

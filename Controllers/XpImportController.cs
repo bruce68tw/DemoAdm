@@ -1,0 +1,68 @@
+﻿using Base.Models;
+using BaseApi.Attributes;
+using BaseApi.Controllers;
+using BaseApi.Services;
+using BaseWeb.Controllers;
+using BaseWeb.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace DemoAdm.Controllers
+{
+    //Excel import base controller
+    [XgProgAuth]
+    abstract public class XpImportController : XgImportCtrl
+    {
+        //public string ProgName;     //program display name
+        public string ImportType = "";   //map to ImportLog.Type
+        public string TplPath = "";      //template file path
+        public string DirUpload = "";    //upload dir, no right slash
+
+        /*
+        public ActionResult Read()
+        {			
+            //ViewBag.ProgName = ProgName;
+            ViewBag.ImportType = ImportType;
+            return View("/Views/XpImport/Read.cshtml"); //public view
+        }
+
+        [HttpPost]
+        public async Task<ContentResult> GetPage(DtDto dt)
+        {
+            return JsonToCnt(await new XgImportRead(ImportType).GetPageA(Ctrl, dt));
+        }
+        */
+
+        public abstract Task<JsonResult> Import(IFormFile file);
+
+        /*
+        /// <summary>
+        /// download template file
+        /// </summary>
+        /// <param name="file">file name</param>
+        /// <returns>file</returns>
+        public IActionResult? Template()
+        {
+            return _HttpFile.ViewFile(TplPath);  //use this instead of PhysicalFile()
+        }
+
+        //download source import file
+        public IActionResult? GetSource(string id, string name)
+        {
+            return GetFile(id, name);
+        }
+
+        //download failed import file
+        public IActionResult? GetFail(string id, string name)
+        {
+            return GetFile(id + "_fail", name);
+        }
+
+        //download import file
+        private IActionResult? GetFile(string realFileStem, string downFileName)
+        {
+            return _HttpFile.ViewFile($"{DirUpload}/{realFileStem}.xlsx", downFileName);
+        }
+        */
+
+    }//class
+}
