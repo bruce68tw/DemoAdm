@@ -2,7 +2,7 @@
 _BR = {
 
     //=== moment.js convert these to UI format ===
-    MmUiDateFmt: 'YYYY/MM/DD',          //match bootstrap-datepicker.js format property
+    MmUiDateFmt: 'YYYY/MM/DD',          //由 _iDate 轉成日期選擇器格式
     MmUiDtFmt: 'YYYY/MM/DD HH:mm:ss',   //datetime 
     MmUiDt2Fmt: 'YYYY/MM/DD HH:mm',     //datetime no second
 

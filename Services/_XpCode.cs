@@ -142,12 +142,13 @@ order by Sort
         {
             return await _XgCode.TypeToCodesA("AuthRange", db);
         }
+
+        /*
         public static async Task<List<IdStrDto>?> IssueTypesA(Db? db = null)
         {
             return await _XgCode.TypeToCodesA(_Xp.IssueType, db);
         }
 
-        /*
         private static async Task<List<IdStrDto>> SqlToCodesA(string sql, Db? db = null)
         {
             return await _Db.SqlToCodesA(sql, null, db) ?? [];

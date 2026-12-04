@@ -111,17 +111,16 @@ async function doTsExt() {
 
 // jsLib to w3/lib.min.js
 function doJsLib() {
-    //JS 順序很重要, pjax在dayjs上面, 全部使用 UMD 版本
+    //JS 順序很重要，第三方套件必須在 base.min.js 初始化前載入
     //terser 會進行壓縮
     const dir = `${dirSrc}jsLib/`;
     return gulp.src([
             `${dir}jquery-3.7.1.min.js`,
             `${dir}bootstrap.bundle-5.2.3.min.js`,
-            `${dir}bootstrap-datepicker-1.9.0.min.js`,
-            `${dir}datatables-2.3.2.min.js`,
-            `${dir}dataTables.bootstrap5-2.3.2.min.js`,
-            `${dir}jquery.validate-1.19.3-bruce.js`,
-            `${dir}jquery.pjax-2.0.1-bruce.js`,
+            `${dir}vanillajs-datepicker-1.3.4.min.js`,
+            `${dir}dataTables-3.1.6.min.js`,
+            `${dir}dataTables.bootstrap5-3.1.6.min.js`,
+            `${dir}just-validate-4.3.0.min.js`,
             `${dir}dayjs-1.11.21.min.js`,
             //`${dir}customParseFormat-1.11.21.js`,
             `${dir}mustache-3.1.0.min.js`,
@@ -152,10 +151,8 @@ function doCssLib() {
     const dir = `${dirSrc}cssLib/`;
     return gulp.src([
         `${dir}bootstrap-5.2.3.css`,
-        `${dir}datatables-2.3.2.css`,
-        //`${dir}dataTables.dataTables-2.3.2.min.css`,
-        //`${dir}dataTables.bootstrap5-2.3.2.min.css`,
-        `${dir}bootstrap-datepicker-1.9.css`,
+        `${dir}dataTables.bootstrap5-3.1.6.min.css`,
+        `${dir}vanillajs-datepicker-bs5-1.3.4.min.css`,
         //`${dir}summernote-bs5.css`,
         `${dir}icomoon.css`
         ])
@@ -224,6 +221,8 @@ const build = isAll
 exports.clean = cleanTask;
 exports.tsBase = doTsBase;
 exports.jsBase = doJsBase;
+exports.jsLib = doJsLib;
+exports.cssLib = doCssLib;
 exports.tsView = doTsView;
 exports.cssBase = doCssBase;
 //exports.locale = doLocale;

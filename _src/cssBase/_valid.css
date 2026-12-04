@@ -1,0 +1,2 @@
+.xd-valid-errors:empty { display: none; }
+.xd-valid-errors > .error { color: red; font-size: 13px; }

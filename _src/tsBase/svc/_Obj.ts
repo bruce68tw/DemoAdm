@@ -1,5 +1,19 @@
-//操作 jQuery object
+// DOM 操作工具；既有 jQuery 方法保留，供呼叫端逐步遷移。
 class _Obj {
+    /**
+     * 取得範圍內第一個符合 CSS selector 的 HTML 元素，找不到時回傳 null。
+     * @param selector 原生 CSS selector，不支援 jQuery 專用選擇器。
+     * @param box 查詢範圍，預設為 document；不包含範圍元素本身。
+     * @typeParam T 預設 HTMLElement；可指定 HTMLInputElement 等具體型別。
+     * 泛型僅供型別檢查，不會在執行時驗證元素種類。
+     */
+    static find<T extends HTMLElement = HTMLElement>(
+        selector: string,
+        box: ParentNode = document
+    ): T | null {
+        return box.querySelector<T>(selector);
+    }
+
     /* ??
     static toAny(obj: JQuery): any {
         return obj as any;

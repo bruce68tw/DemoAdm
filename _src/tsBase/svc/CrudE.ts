@@ -19,6 +19,7 @@
  * 公用屬性: 無
  */
 class CrudE {
+    private _saving = false;
     private _multiEdit: boolean;
     private _nowFun: FunEstr;
     private _edit0: EditOne;
@@ -141,6 +142,7 @@ class CrudE {
 
     //recursive and first called by loadJson
     private _loadJson2(edit: OneMany, json: Json) {
+        edit.validator?.reset();
         const rows = _Edit.jsonGetRows(json);
         if (_Edit.isEditOne(edit)) {
             const edit1 = edit as EditOne;
@@ -285,14 +287,14 @@ class CrudE {
         return hasChild;
     }
 
-    validAll(): boolean {
+    async validAllA(): Promise<boolean> {
         const edit = _me.edit0;
         if (_Str.notEmpty(edit.systemError)) {
             _Tool.msg(edit.systemError);
             return false;
         }
 
-        if (!edit.eform.valid()) return false;
+        if (!await edit.validator.validA()) return false;
 
         const childLen = this._EditGetChildLen(edit);
         for (let i = 0; i < childLen; i++) {
@@ -302,7 +304,7 @@ class CrudE {
                 return false;
             }
 
-            if (!edit2.valid()) return false;
+            if (!await edit2.validA()) return false;
         }
 
         return true;
@@ -340,6 +342,7 @@ class CrudE {
     }
 
     private _resetForm(edit: OneMany, init: boolean) {
+        edit.validator?.reset();
         (edit as EditOne).reset(init);
 
         const childLen = this._EditGetChildLen(edit);
@@ -456,7 +459,17 @@ class CrudE {
 
     //onSaveA -> onSave
     async onSave() {
-        if (!this.validAll()) {
+        if (this._saving) return;
+        this._saving = true;
+        try { await this._saveA(); }
+        finally { this._saving = false; }
+    }
+
+    private async _saveA() {
+        const editAtStart = _me.edit0;
+        const valid = await this.validAllA();
+        if (_me.edit0 !== editAtStart || !editAtStart.eform[0]?.isConnected) return;
+        if (!valid) {
             _Tool.alert(_BR.InputWrong);
             return;
         }

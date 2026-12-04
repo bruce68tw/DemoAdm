@@ -1,127 +1,33 @@
-//jquery-pjax type 使用 any
 class _Pjax {
-
-    /**
-     * initial
-     * param {string} boxFt : box(container) filter
-     */
+    private static _onBeforeReplace = (event: Event) => {
+        const container = event.target as Element;
+        _iDate.destroyWithin(container);
+        _Valid.destroyWithin(container);
+    };
+    /** 使用原生 MyPjax 載入功能畫面。 */
     static init(boxFt: string) {
-        //if skip 'POST', it will trigger twice !!
-        const docu = $(document);
-        (docu as any).pjax('[data-pjax]', boxFt, { type: 'POST' });
-
-        //點擊功能項目時記錄功能名稱
-        docu.on('click', '.x-leftmenu [data-pjax]', function () {
-            const me = $(this);
-            const progPath = _Leftmenu.getMenuPath(me);
-            //const progCode = me.attr("href").split("/")[1];
-            const progCode = _Prog.urlToProgCode(me.attr("href"));
-            _Prog.storePathAndCode(progPath, progCode);
-        });
-
-        /*
-        //PJAX請求前
-        docu.on('pjax:beforeSend', function (event, xhr, opts) {
-            if (_Fun.jwtToken)
-                xhr.setRequestHeader('Authorization', `Bearer ${_Fun.jwtToken}`);
-        });
-        */
-        
-        //'data' 是後端回傳字串, 可能為 HTML 或錯誤訊息
-        docu.on('pjax:success', (event: any, data: any, status: any, xhr: any, opts: any)=> {
-            const json = _Str.toJson(data);
-            if (json == null) {
-                //case ok
-                //await _Prog.loadProgCodeA();
-            } else {
-                //只顯示錯誤訊息, 不處理欄位 validation error
-                const errMsg = _Ajax.resultToErrMsg(json);
-                if (errMsg) {
-                    $(opts.container).html(errMsg);
-                }
+        document.removeEventListener('mypjax:beforeReplace', _Pjax._onBeforeReplace);
+        document.addEventListener('mypjax:beforeReplace', _Pjax._onBeforeReplace);
+        MyPjax.init({
+            container: boxFt,
+            method: 'POST',
+            beforeNavigate: ({ url, target }) => {
+                // 上一頁／下一頁沒有點擊目標，改由 URL 尋找對應選單。
+                const link = target?.closest<HTMLAnchorElement>('.x-leftmenu a[data-pjax]') ||
+                    Array.from(document.querySelectorAll<HTMLAnchorElement>('.x-leftmenu a[data-pjax]'))
+                        .find(item => item.href === url);
+                if (!link) return;
+                _Prog.storePathAndCode(
+                    _Leftmenu.getMenuPath($(link)),
+                    _Prog.urlToProgCode(url)
+                );
+            },
+            transformResponse: (data) => {
+                // 包含 HTTP 錯誤回應；沿用原本的業務錯誤訊息處理。
+                const json = _Str.toJson(data);
+                return json == null ? data : (_Ajax.resultToErrMsg(json) || data);
             }
         });
-
-        //when backend exception
-        docu.on('pjax:error', (event: any, xhr: any, textStatus: any, errorThrown: any, opts: any) => {
-            opts.success(xhr.responseText, textStatus, xhr);
-            return false;
-        });
-
-        //選擇性 binding event
-        //xd-bind 只有用在這裡
-        //debugger;
-        //$('[data-pjax]:not(.xd-bind)').addClass('xd-bind').on('click', function () {
-        //    //post submit
-        //    //debugger;
-        //    /*
-        //    */
-        //    $(document).on('ready pjax:success', box, function () {
-        //        //bindPJAX(target); // Call initializers
-        //        init();
-        //        $(document).off('ready pjax:success', box); // Unbind initialization
-        //    });
-        //    /*
-        //    $(document).on('pjax:end', function () {
-        //        init();
-
-        //        $(document).off('pjax:end');
-        //    });
-        //    */
-
-        //    // PJAX-load the new content
-        //    //debugger;
-        //    //$.pjax.click(event, { container: $(box) });
-
-        //    //var path = _Pjax._getPath($(this), '');
-        //    var url = $(this).data('pjax');
-        //    _Pjax.submit(url, box);
-        //});
-
-        /*
-        //如果後端驗証失敗, 則取消 submit
-        $(document).on('pjax:beforeReplace', function (contents, options) {
-        });
-        $(document).on('pjax:end', function (data, status, xhr) {
-            init();
-        });
-        */
-
-        //pjax載入完成後必須程式載入.js檔案
-        //$(document).on('pjax:success', function (data, status, xhr) {
-        //    //_me.initByPjax();
-        //    //_me.init();
-        //    /*
-        //    //先載入 JsLib if need
-        //    var jsLib = $('#_JsLib').val();
-        //    if (_Str.notEmpty(jsLib)) {
-        //        $.getScript('../Scripts/' + jsLib + '.js');
-        //    }
-
-        //    //如果view包含_JsView這個hidden欄位, 則表示要載入指定的js檔案,
-        //    //否則載入與controller相同名稱的js file
-        //    var jsView = $('#_JsView').val();
-        //    if (_Str.isEmpty(jsView)) {
-        //        //get controller name, 在倒數第2個, js檔案名稱固定為controller小寫
-        //        var url = data.currentTarget.URL.replace('//', '/');
-        //        if (url.substr(url.length - 1, 1) == '/')
-        //            url = url.substr(0, url.length - 1);
-        //        var items = url.split('/');
-        //        if (items.length >= 4)
-        //            jsView = items[items.length - 2].toLowerCase();
-        //    }
-
-        //    //載入 jsView
-        //    if (_Str.notEmpty(jsView)) {
-        //        $.getScript('../Scripts/view/' + jsView + '.js', function (data, textStatus, jqxhr) {
-        //            //載入成功後執行 init()
-        //            if (typeof (_me) !== 'undefined')
-        //                _me.init();
-        //        });
-        //    }
-        //    */
-        //});
     }
-
 }
 window._Pjax = _Pjax;

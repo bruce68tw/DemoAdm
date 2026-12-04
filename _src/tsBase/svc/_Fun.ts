@@ -104,13 +104,13 @@ class _Fun {
     //改變語系時呼叫
     static async setLocaleA(locale: string) {
         await _Fun.loadScriptA(`/locale/${locale}.min.js`);
+        _Fun.locale = locale;
 
         // Dayjs locale
         //dayjs.locale(code.toLowerCase());
         _Date.setLocale(locale);
 
-        // bootstrap-datepicker
-        //$.fn.datepicker.dates[code] = module.datepicker;
+        _iDate.refreshLocale();
     }
 
     //載入 & 執行 script

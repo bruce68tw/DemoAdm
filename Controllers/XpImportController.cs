@@ -32,7 +32,7 @@ namespace DemoAdm.Controllers
         }
         */
 
-        public abstract Task<JsonResult> Import(IFormFile file);
+        public abstract Task<JsonResult> ImportA(IFormFile file);
 
         /*
         /// <summary>

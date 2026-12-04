@@ -56,13 +56,8 @@ class _iHtml extends _iBase {
                         //me.val(me.summernote('isEmpty') ? '' : contents);
 
                         //re-validate
-                        edit.validator.element(me);
+                        void _Valid.elementA(me[0]);
                         
-                        /*
-                        var me = $(this);
-                        me.val(me.summernote('isEmpty') ? "" : contents);
-                        edit.validator.element(me);
-                        */
                     },
                     onImageUpload: function (this: Elm, files: FileList) {
                         const me = $(this);   //jquery object

@@ -30,7 +30,10 @@ class _Leftmenu {
     static clickByName(name:string) {
         _Leftmenu.menu.find("a").filter(function () {
             return $(this).text().trim() == name;
-        }).trigger('click');
+        }).each(function () {
+            // 原生 click 才會傳遞至 MyPjax 的 document 事件監聽器。
+            this.click();
+        });
     }
 
     /*

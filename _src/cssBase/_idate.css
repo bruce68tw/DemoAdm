@@ -1,6 +1,6 @@
 ﻿/* date, datetime */
 
-/* match datepicker.css .date setting, for keep input width same to date at query form */
+/* 查詢與編輯畫面共用的日期欄位寬度。 */
 .x-date-w {
     width: 180px !important;
 }
@@ -8,4 +8,9 @@
 .xi-dt-hour, .xi-dt-min {
     width: 70px; 
     display: inline-block;
+}
+
+/* 日曆附加於 body，需顯示在 Bootstrap modal 之上。 */
+.datepicker-dropdown {
+    z-index: 1060;
 }

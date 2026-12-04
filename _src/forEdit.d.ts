@@ -9,6 +9,9 @@
 //沒有提供 @types 的第3方套件要手動加入宣告 type
 import dayjsLib, { Dayjs as DayjsType } from "dayjs";
 import type { Chart as ChartType2 } from "chart.js";
+import type DataTableType from "datatables.net-bs5";
+import type JustValidateType from "just-validate";
+import type { Datepicker as VanillaDatepickerType } from "vanillajs-datepicker";
 
 import type {
     Svg as SvgType, Path as PathType, Text as TextType,
@@ -25,6 +28,10 @@ declare module '@svgdotjs/svg.js' {
 }
 
 declare global {
+    const DataTable: typeof DataTableType;
+    const JustValidate: typeof JustValidateType;
+    const Datepicker: typeof VanillaDatepickerType;
+    const MyPjax: Window['MyPjax'];
     //#region 自定型別
     type StrN = string | null;
     type StrNum = string | number;
@@ -52,7 +59,6 @@ declare global {
     type Dayjs = DayjsType; //for ts 編譯的型別宣告    
     const dayjs: typeof dayjsLib;   //Day.js global object (window.dayjs)
 
-    //pajx: 只有個別檔案使用, 所以用any
 
     //#region SVG type
     type Svg = SvgType;
@@ -68,6 +74,8 @@ declare global {
 
     //擴充 Window 型別
     interface Window {
+        MyValidator: typeof MyValidator;
+        MyPjax: MyPjaxApi;
         //#region tsBase type
         EditModeEstr: typeof EditModeEstr;
         FunEstr: typeof FunEstr;

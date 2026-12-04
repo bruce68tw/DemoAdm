@@ -12,6 +12,7 @@ class _iFile extends _iBase {
     static setO(obj: JQuery, value: string): void {
         obj.val(value);     //set hidden input value
         _iFile._eloToLink(obj).text(value);  //set link show text
+        if (obj?.[0]) void _Valid.elementA(obj[0]);
     }
     //#endregion
 

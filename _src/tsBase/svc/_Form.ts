@@ -59,6 +59,7 @@ class _Form {
      * param init {bool} 是否填入初始值, default false
      */
     static reset(form: JQuery, init?: boolean) {
+        _Valid.reset(form);
         const items = form.find(_Input.fidFilter());
         if (init) {
             items.each(function () {

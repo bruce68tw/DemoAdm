@@ -44,6 +44,7 @@ import "./tsBase/svc/_Modal";
 import "./tsBase/svc/_Nav";
 import "./tsBase/svc/_Num";
 import "./tsBase/svc/_Obj";
+import "./tsBase/svc/MyPjax";
 import "./tsBase/svc/_Pjax";
 import "./tsBase/svc/_Prog";
 import "./tsBase/svc/_Qrcode";
@@ -55,6 +56,7 @@ import "./tsBase/svc/_Temp";
 import "./tsBase/svc/_Time";
 import "./tsBase/svc/_Tool";
 import "./tsBase/svc/_Valid";
+import "./tsBase/svc/MyValidator";
 import "./tsBase/svc/_Var";
 
 import "./tsBase/svc/CrudE";

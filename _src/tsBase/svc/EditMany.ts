@@ -33,10 +33,10 @@ class EditMany {
     eform: JQuery;
     //dataJson: Json; //主要用於EditOne存原始資料, GenCrud屬特殊情形mTable會使用 
     systemError = '';
-    validator: any;
+    validator: MyValidator;
     fnReset: () => void;
     fnLoadRows: (rows: Json[]) => void;
-    fnValid: () => boolean;
+    fnValid: () => boolean | Promise<boolean>;
     fnGetUpdJson: (upKey: StrNum) => Json;
 
     //global & set by _Edit
@@ -104,8 +104,7 @@ class EditMany {
         for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
             var item = _Obj.get(row.fid, this.idToRowBox(row.id));
-            this.validator.showLabel(item[0], row.msg);
-            item.addClass('error');
+            if (item?.[0]) this.validator.showError(item[0], row.msg);
         }
     }
 
@@ -133,6 +132,7 @@ class EditMany {
         } else if (this._mode == EditModeEstr.UR) {
             this._urmReset();
         } else if (this._hasEform) {
+            if (rowsBox[0]) _iDate.destroyWithin(rowsBox[0]);
             rowsBox.empty();
             this._resetVar();
         }
@@ -251,10 +251,9 @@ class EditMany {
         }
     }
 
-    valid(): boolean {
-        return this.fnValid ? this.fnValid() :
-            this._hasEform ? (this.eform as any).validTable(this.validator) :
-            true;
+    async validA(): Promise<boolean> {
+        return this.fnValid ? await this.fnValid() :
+            this._hasEform ? await this.validator.validA(this._rowsBox[0]) : true;
     }
 
     getKey(rowBox: JQuery): StrNum {
@@ -392,8 +391,10 @@ class EditMany {
         if (!found)
             deletes[rowLen] = key;
 
-        if (_Obj.notEmpty(rowBox))
+        if (_Obj.notEmpty(rowBox)) {
+            _iDate.destroyWithin(rowBox![0]);
             rowBox!.remove();
+        }
     }
 
     deleteAll() {
@@ -422,6 +423,7 @@ class EditMany {
         var obj = $(Mustache.render(this._rowTpl, row));
         _Form.loadRow(obj, row);
         obj.appendTo(rowsBox);
+        _iDate.init(obj);
         return obj;
     }
 

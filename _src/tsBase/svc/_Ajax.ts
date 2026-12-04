@@ -41,10 +41,7 @@ class _Ajax {
             url: url,
             type: 'POST',
             data: data,
-            dataType: 'json',   //return type, TODO: pending test
-            cache: false,
-            contentType: false, //false!! input type, default 'application/x-www-form-urlencoded; charset=UTF-8'
-            processData: false, //false!! (jQuery only) if true it will convert input data to string, then get error !!
+            dataType: 'json',
         };
         return await _Ajax._rpcA(json, fnOk, block);
     }
@@ -162,23 +159,59 @@ class _Ajax {
      * 使用 async/await 傳回值 for caller 判斷執行結果是否成功
      * param json {json} ajax json
      * param fnOk {function} (optional) callback function
-     * //param fnError {function} (optional) callback function
      * param block {bool/object} block ui or not, default true
-     * //如果要block modal, 必須傳入 modal object !!
      * return {bool/json/any} ResultDto return null when error
-     * bool: fnOk not empty, return false when error
-     * json/any: fnOk is empty, return null when error
+     *   bool: fnOk not empty, return false when error
+     *   json/any: fnOk is empty, return null when error
      */
     private static async _rpcA(json: Json, fnOk?: (res: any) => void, block?: boolean): Promise<any> {
         if (_Var.isEmpty(block)) block = true;
         if (block) _Fun.block();
 
-        //改用 async/await
         let status = false;
         let result: any = null;
         try {
-            _Jwt.jsonAddJwtHeader(json);
-            result = await $.ajax(json);
+            const headers = new Headers(json.headers);
+            const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+            if (token) headers.set('RequestVerificationToken', token);
+            if (_Fun.jwtToken) headers.set('Authorization', _Jwt.getJwtBearer());
+            headers.set('X-Requested-With', 'XMLHttpRequest');
+            headers.set('Accept', json.dataType === 'json'
+                ? 'application/json, text/javascript, */*; q=0.01'
+                : (json.dataType === 'html' ? 'text/html, */*; q=0.01' : 'text/plain, */*; q=0.01'));
+
+            let body: FormData | URLSearchParams;
+            if (json.data instanceof FormData) {
+                // 不指定 Content-Type，讓瀏覽器建立 multipart boundary。
+                body = json.data;
+            } else {
+                body = new URLSearchParams();
+                const params = body;
+                // 保留 jQuery 表單編碼規則，包括空值、陣列與巢狀物件。
+                const append = (key: string, value: any): void => {
+                    if (Array.isArray(value)) {
+                        value.forEach((item, index) => append(
+                            key.endsWith('[]') ? key : `${key}[${item != null && typeof item === 'object' ? index : ''}]`, item));
+                    } else if (value != null && typeof value === 'object') {
+                        Object.keys(value).forEach(name => append(`${key}[${name}]`, value[name]));
+                    } else {
+                        params.append(key, value == null ? '' : String(value));
+                    }
+                };
+                Object.keys(json.data || {}).forEach(key => append(key, json.data[key]));
+            }
+
+            const response = await fetch(json.url, {
+                method: json.type || 'POST',
+                headers,
+                body,
+                credentials: 'same-origin'
+            });
+            // 不將登入失效後的重新導向內容交給成功 callback。
+            if (response.redirected) throw new Error('Ajax request was redirected: ' + response.url);
+            if (!response.ok) throw new Error(`Ajax HTTP ${response.status}: ${response.statusText}`);
+            result = response.status === 204 ? null
+                : json.dataType === 'json' ? await response.json() : await response.text();
             const errMsg = _Ajax.resultToErrMsg(result);
 
             //先判斷error msg
@@ -187,13 +220,13 @@ class _Ajax {
                 _Tool.msg(errMsg);
             } else if (result && result.ErrorRows && result.ErrorRows.length > 0) {
                 //有欄位驗證錯誤, //todo: 多筆區域是否顯示正確?
-                const errJson: Json = {};
                 for (let i = 0; i < result.ErrorRows.length; i++) {
                     const row: ErrorRowDto = result.ErrorRows[i];
                     const edit = (row.EditNo == 0) 
                         ? _me.edit0 : (_me.crudE as CrudE).getEditByNo(row.EditNo);
-                    errJson[row.Fid] = row.Msg;
-                    edit.validator.showErrors(errJson);
+                    const scope = edit instanceof EditMany && row.RowId != null
+                        ? edit.idToRowBox(row.RowId)?.[0] : edit.eform?.[0];
+                    if (scope) edit.validator.showErrors({ [row.Fid]: row.Msg }, scope);
                 }
             //todo: 考慮下載檔案
             } else if (fnOk) {
@@ -202,9 +235,10 @@ class _Ajax {
             }
         } catch (error) {
             console.error(error);
+        } finally {
+            if (block) _Fun.unBlock();
         }
 
-        if (block) _Fun.unBlock();
         return (fnOk == null) ? result : status;
     }
 

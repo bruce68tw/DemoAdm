@@ -1,5 +1,6 @@
 using Base.Enums;
 using Base.Models;
+using BaseApi.Services;
 using BaseWeb.Models;
 using BaseWeb.Services;
 using MsOffice.Services;
@@ -54,7 +55,7 @@ order by p.Id, a.Code
         /// <returns></returns>
         public async Task ExportA(JObject find)
         {
-            await _HttpExcel.ExportByReadA("", dto, find, "Table.xlsx", _Xp.GetTplPath("Table.xlsx", true), 1);
+            await _HttpExcel.ExportByReadA("", dto, find, "Table.xlsx", _Fun2.GetTplPath("Table.xlsx", true), 1);
         }
 
     } //class

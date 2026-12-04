@@ -1,7 +1,6 @@
-//Datatable的t為小寫, jquery DataTables 的t為大寫
+// 專案表格封裝，使用 DataTables 3 原生 API。
 class Datatable {
-    //jquery datatables class
-    dt: DataTables.Api; 
+    dt: import('datatables.net').Api;
     findJson: Json;
     //found count, -1 for recount, name map to DataTables
     recordsFiltered = -1;
@@ -41,7 +40,7 @@ class Datatable {
         this.findJson = findJson;   //find condition
         //this.recordsFiltered = -1;  //found count, -1 for recount, name map to DataTables
         //this.defaultShowOk = true;  //whethor show find ok msg, default value
-        this.showWork = (dtConfig && dtConfig.showWork == null) ? false : dtConfig.showWork;
+        this.showWork = dtConfig?.showWork ?? false;
         this._fnAfterFind = fnAfterFind;
 
         //(now)show find ok msg or not
@@ -56,12 +55,11 @@ class Datatable {
             lengthMenu: _Fun.lengthMenu,
             processing: false,  //use custom processing msg
             serverSide: true,   //server pagination
-            jQueryUI: false,
-            filter: false,      //find string            
-            paginate: true,     //paging          
+            searching: false,
+            paging: true,
             lengthChange: true, //set page rows
             info: true,         //show page info, include now page, total pages
-            sorting: [],        //default not sorting, or datatable will sort by first column !!
+            order: [],          //不預設以第一欄排序
             pagingType: "full_numbers",
             //stateSave: true,
             //ordering: false,
@@ -71,25 +69,26 @@ class Datatable {
                 url: "/locale/" + _Fun.locale + "/dataTables.json",
             },
 
-            //default toolbar layout
-            //dom: '<"toolbar">t<li>p', 
-            dom: `
-t
-<"row d-flex justify-content-between align-items-center mt-2"
-    <"col d-flex align-items-center gap-2 li-container"li>
-    <"col-auto"p>
->
-`,
+            layout: {
+                topStart: tbarHtml ? () => {
+                    const toolbar = document.createElement('div');
+                    toolbar.className = 'toolbar';
+                    toolbar.innerHTML = tbarHtml;
+                    return toolbar;
+                } : null,
+                topEnd: null,
+                bottomStart: ['pageLength', 'info'],
+                bottomEnd: 'paging'
+            },
             //call after dataTables initialize
             //1.add toolbar button list if need
             //2.change find action: find after enter !!
             initComplete: function (this: Datatable, settings: any, json: Json) {
                 //1.toolbar
-                if (tbarHtml)
-                    $(this.dt).closest('.tableRead_wrapper').find('div.toolbar').html(tbarHtml);
+                // 工具列由 layout 建立。
 
                 //check filter existed
-                var filter = $(selector + "_filter input");
+                var filter = $(selector).closest('.dt-container').find('.dt-search input');
                 if (filter.length > 0) {
                     //2.unbind first
                     filter.off();
@@ -115,21 +114,19 @@ t
                 url: url,
                 type: 'POST',
                 dataType: 'json',
-                /*
-                beforeSend: function (jqXHR) {
-                    //debugger;
-                    if (_Fun.jwtToken)
-                        jqXHR.setRequestHeader("Authorization", "Bearer " + _Fun.jwtToken);
+                // DataTables 3 不使用 $.ajaxSetup，必須自行設定 CSRF / JWT。
+                beforeSend: (xhr: XMLHttpRequest) => {
+                    if (_me && _me.fnWhenFind && !_me.fnWhenFind()) return false;
+                    const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+                    if (token) xhr.setRequestHeader('RequestVerificationToken', token);
+                    if (_Fun.jwtToken) xhr.setRequestHeader('Authorization', _Jwt.getJwtBearer());
+                    if (this.showWork) _Fun.block();
                 },
-                */
+                complete: () => {
+                    if (this.showWork) _Fun.unBlock();
+                },
                 //add input parameter for datatables
                 data: function (this: Datatable, arg: Json) {
-                    //如果存在 _me.fnWhenFind(傳回bool), 則先檢查
-                    if (_me && _me.fnWhenFind){
-                        if (!_me.fnWhenFind())
-                            return;
-                    }
-
                     //write order.fid if any
                     var orders = arg.order;
                     if (orders.length > 0) {
@@ -144,6 +141,8 @@ t
 
                 //on success (cannot use success event), see DataTables document !!
                 dataSrc: function (this: Datatable, result: any) {
+                    // 後端只回 recordsFiltered；DataTables 同時需要 recordsTotal。
+                    result.recordsTotal ??= result.recordsFiltered ?? 0;
                     this._start = this.dt.page.info().start;
                     this._keepStart = false; //reset
 
@@ -152,6 +151,7 @@ t
                     if (errMsg) {
                         _Tool.msg(errMsg);
                         result.recordsFiltered = 0;
+                        result.recordsTotal = 0;
                         this.recordsFiltered = 0;
                         return [];  //no null, or jquery will get wrong !!
 
@@ -161,7 +161,7 @@ t
 
                         if (fnOk) {
                             return fnOk(result);
-                        } else if (result.data === null || result.data.length === 0) {
+                        } else if (!result.data || result.data.length === 0) {
                             _Tool.alert(_BR.FindNone, 'R');
                             if (this._fnAfterFind)
                                 this._fnAfterFind({});
@@ -179,7 +179,6 @@ t
 
                 //on error
                 error: function (xhr: any, ajaxOptions: any, thrownError: any) {
-                    _Tool.hideWait();
                     _Tool.msg('Datatable.js error.');
                     if (xhr != null) {
                         console.log('status' + xhr.status);
@@ -216,20 +215,7 @@ t
         }
         */
 
-        this.dt = obj.DataTable(config);
-        // 在 settings 物件掛自訂屬性
-        this.dt.settings()[0].showWork = this.showWork;
-
-        //before/after ajax call, show/hide waiting msg
-        obj.on('preXhr.dt', function (e: any, settings: any, data: any) {
-            if (settings.showWork)
-                _Fun.block();
-        });
-
-        obj.on('xhr.dt', function (e: any, settings: any, data: any) {
-            if (settings.showWork)
-                _Fun.unBlock();
-        });
+        this.dt = new DataTable(selector, config);
     }
 
     /**

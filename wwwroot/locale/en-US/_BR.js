@@ -2,7 +2,7 @@
 _BR = {
 
     //=== moment.js ymd format ===
-    MmUiDateFmt: 'MMM-D-YYYY',          //match datepicker format
+    MmUiDateFmt: 'MMM-D-YYYY',          //converted to datepicker format by _iDate
     MmUiDtFmt: 'MMM-D-YYYY HH:mm:ss', 
     MmUiDt2Fmt: 'MMM-D-YYYY HH:mm',     //no second
 

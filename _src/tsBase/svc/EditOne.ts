@@ -12,7 +12,7 @@
  *   systemError:
  *   dataJson: (只記在edit0)載入資料後(update/view)在CrudE.js自動設定, 個別程式可以自行使用, 例如: DbAdm GenCrud.js
  *   hasFile
- *   validator: jquery vallidation object (EditMany同), 在 _me.crudE.js _initForm() 設定
+ *   validator: MyValidator (EditMany同), 在 CrudE._initForm() 設定
  *   fidTypes: 在 _edit.initVar() 設定
  *   fidRadios: 在 _edit.initVar() 設定, 目前用於 EditMany
  * 自定函數 called by _me.crudE.js
@@ -36,8 +36,8 @@ class EditOne {
     //dataJson -> oldJson
     //只記在edit0, 在CrudE.js自動設定, 個別程式可以自行使用, 例如: DbAdm GenCrud.js
     oldJson: Json;
-    validator: any;
-    fnValid: () => boolean;
+    validator: MyValidator;
+    fnValid: () => boolean | Promise<boolean>;
 
     //global& set by _Edit
     hasFile: boolean;
@@ -90,15 +90,15 @@ class EditOne {
         _iText.set(this.kid, '-1', this.eform);
     }
 
-    valid(): boolean {
+    async validA(): Promise<boolean> {
         if (_Str.notEmpty(this.systemError)) {
             _Tool.msg(this.systemError);
             return false;
         }
 
-        if (!this.eform.valid()) return false;
+        if (!await this.validator.validA()) return false;
 
-        return (this.fnValid) ? this.fnValid() : true;
+        return this.fnValid ? await this.fnValid() : true;
     }
 
     getKey(): StrNum {

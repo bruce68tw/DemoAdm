@@ -19,13 +19,13 @@ namespace DemoAdm.Services
         /// 自訂 JS/CSS 的版本號，每次系統啟動時以目前時間（秒）產生，
         /// 用於強制瀏覽器重新載入自訂的前端資源檔案（my.js、my.css）。
         /// </summary>
-        //public static string MyVer = _Date.NowSecStr();
+        public static string MyVer = _Date.NowSecStr();
 
         /// <summary>
         /// 共用函式庫 JS/CSS 的版本號，手動更新此值以強制瀏覽器
         /// 重新載入共用前端資源檔案（lib.js、lib.css）。
         /// </summary>
-        //public const string LibVer = "20250815";
+        public const string LibVer = "20261215";
 
         /// <summary>
         /// XpCode 資料表中「資料種類」的類型代碼，用於查詢 IssueType 相關的 Key-Value 資料。

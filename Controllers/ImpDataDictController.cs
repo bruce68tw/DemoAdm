@@ -18,7 +18,7 @@ namespace DemoAdm.Controllers
 		[XgProgAuth(CrudEnum.Create)]
 		public override async Task<JsonResult> Import(IFormFile file)
         {
-            var model = await new ImpDataDictSvc().ImportA(file, _Xp.DirHrTran);
+            var model = await new ImpDataDictSvc().ImportA(file, _Xp.DirDataDict);
             return Json(model);
         }
 
