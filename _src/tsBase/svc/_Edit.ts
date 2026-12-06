@@ -5,7 +5,7 @@
  * 內容為: 
  * 1.靜態 constant
  * 2.初始化函數
- * 3.get/set old value
+ * 3.原始資料快照與欄位異動比較
  * 4.判斷是否為新資料 & 處理
  */ 
 class _Edit {
@@ -21,9 +21,6 @@ class _Edit {
     //key-value of file serverFid vs row key
     static readonly FileJson = '_fileJson';
 
-    //data property name for keep old value
-    static readonly DataOld = '_old';
-
     //前後端欄位: isNew, new row flag
     //IsNew: '_IsNew',
 
@@ -38,29 +35,14 @@ class _Edit {
      * param box {object} container
      * return void
      */
-    static initVars(edit: OneMany, box: JQuery): void {
-        const fidTypes: string[] = [];
-        const fidRadios: string[] = [];
-        box.find(_Input.fidFilter()).each((i: number, item: Elm) => {
-            const obj = $(item);
-            const j = i * 2;
-            const fid = _Input.getFid(obj);
-            const ftype = _Input.getType(obj);
-            fidTypes[j] = fid;
-            fidTypes[j + 1] = ftype;
-            if (ftype == 'radio')
-                fidRadios[fidRadios.length] = fid;
-        });
-        edit.fidTypes = fidTypes;
+    static initVars(edit: OneMany, box: HtmlElm): void {
+        const inputs = box.findAll<HtmlElm>(_Input.fidFilter());
+        edit.fidTypes = inputs.flatMap(obj => [_Input.getFid(obj), _Input.getType(obj)]);
         edit.fidTypeLen = edit.fidTypes.length;
-        edit.fidRadios = [...new Set(fidRadios)];   //移除重複元素, ES6語法 !!
-
-        edit.fileFids = [];      //upload file fid array
-        box.find('[data-type=file]').each((index: number, item: Elm) => {
-            edit.fileFids[index] = _Input.getFid($(item));
-        });
+        edit.fidRadios = [...new Set(inputs.filter(obj => _Input.getType(obj) === 'radio').map(obj => _Input.getFid(obj)))];
+        edit.fileFids = box.findAll<HtmlElm>('[data-type=file]').map(obj => _Input.getFid(obj));
         edit.fileLen = edit.fileFids.length;
-        edit.hasFile = edit.fileFids.length > 0; //has input file or not
+        edit.hasFile = edit.fileLen > 0;
     }
 
     //#region get/set this/child json/rows
@@ -129,22 +111,26 @@ class _Edit {
         return (edit instanceof EditOne);
     }
 
-    /**
-     * get old value 
-     * param obj {object} input JQuery object
-     * return {string}
-     */ 
-    static getOld(obj: JQuery): any {
-        return obj.data(_Edit.DataOld);
+    /** 每個畫面列只定位一次原始列；明細以主鍵比對，不依賴目前畫面順序。 */
+    static getOldRow(edit: OneMany, key: StrNum): JsonN {
+        return edit instanceof EditOne ? edit.oldRow
+            : _Json.filterRows(edit.oldRows, edit.kid, key)?.[0] ?? null;
     }
 
-    /**
-     * set old value
-     * param obj {object} input JQuery object
-     * param value {int/string}
-     */ 
-    static setOld(obj: JQuery, value: any): void {
-        obj.data(_Edit.DataOld, value);
+    /** 統一空值及寬鬆比較，日期／時間另以實際時間值比較。 */
+    static sameValue(row: Json, oldRow: JsonN, fid: string, type: string): boolean {
+        const value = _Json.getValue(row, fid);
+        const old = _Json.getValue(oldRow, fid);
+        if (value == old) return true;
+        return (type === 'date' || type === 'dt') &&
+            _Date.dtsToValue(value) === _Date.dtsToValue(old);
+    }
+
+    /** 複製新增時保留欄位值，遞迴重設主鍵與原始快照。 */
+    static toNew(edit: OneMany): void {
+        if (edit instanceof EditOne) edit.resetKey();
+        else edit.rowsToNew();
+        for (const child of edit._childs ?? []) _Edit.toNew(child);
     }
 
     /**
@@ -159,11 +145,11 @@ class _Edit {
 
     /**
      * check a new JQuery object or not
-     * param box {object} JQuery object
+     * param box {ParentNode} container
      * param key {string}
      * return {bool}
      */
-    static isNewBox(box: JQuery, kid: string): boolean {
+    static isNewBox(box: HtmlElm, kid: string): boolean {
         return _Edit.isNewKey(_Input.get(kid, box));
     }
 
@@ -181,22 +167,17 @@ class _Edit {
 
     /**
      * load row into 單筆UI
-     * called by EditOne, EditMany(mode=one)
-     * @param edit {EditOne/EditMany}
-     * @param box {JQuery}
+     * called by EditOne
+     * @param edit {EditOne}
+     * @param box {ParentNode}
      * @param row {json}
      */
-    static loadRow(edit: OneMany, box: JQuery, row: Json): void {
-        _Form.loadRow(box, row);
-
-        if (row == null) return;
-
-        //set old value for each field
-        for (let i = 0; i < edit.fidTypeLen; i = i + 2) {
-            const fid = edit.fidTypes[i];
-            const obj = _Obj.get(fid, box);
-            obj.data(_Edit.DataOld, row[fid]);
-        }
+    static loadRow(edit: EditOne, box: HtmlElm, row: Json): void {
+        edit.oldRow = row == null ? null : structuredClone(row);
+        // null 代表空欄位，須清除前一筆 UI 值；快照仍保留後端原始型別。
+        _Form.loadRow(box, row && Object.fromEntries(
+            Object.entries(row).map(([fid, value]) => [fid, value ?? ''])
+        ));
     }
 
     /**
@@ -206,10 +187,10 @@ class _Edit {
      * @param box {object} form object
      * @returns json row
      */
-    static getUpdRow(edit: OneMany, box: JQuery): JsonN {
+    static getUpdRow(edit: OneMany, box: HtmlElm): JsonN {
         //case new return row
         const result: Json = {};
-        let fid: string, ftype: string, value: any, obj: JQueryN;
+        let fid: string, ftype: string, value: any;
         const row = _Form.toRow(box);     //內容只包含需要儲存的欄位, PKey如何為唯讀可能不會寫入!!
 
         //無條件加入PKey欄位, 才能判斷是否新增
@@ -220,7 +201,6 @@ class _Edit {
             for (let j = 0; j < edit.fidTypes.length; j = j + 2) {
                 fid = edit.fidTypes[j];
                 ftype = edit.fidTypes[j + 1];
-                obj = _Input.getObj(fid, box, ftype);
                 value = row[fid];
                 if (_Var.notEmpty(value)) {
                     if ((ftype === 'date' || ftype === 'dt') &&
@@ -241,7 +221,7 @@ class _Edit {
 
         //case update: 讀取有異動的欄位
         let diff = false;
-        let old: any;
+        const oldRow = _Edit.getOldRow(edit, row[edit.kid]);
         for (let j = 0; j < edit.fidTypes.length; j = j + 2) {
             //skip read only type
             fid = edit.fidTypes[j];
@@ -249,17 +229,10 @@ class _Edit {
             //if (ftype === 'link' || ftype === 'read')
             //    continue;
 
-            //radio如果沒有選取會傳回null !!
-            obj = _Input.getObj(fid, box, ftype);
-            old = obj ? _Obj.getData(obj, _Edit.DataOld) : '';
+            // 僅比較實際會送出的欄位，略過 xi-unsave 等已排除欄位。
+            if (!Object.prototype.hasOwnProperty.call(row, fid)) continue;
             value = row[fid];
-            //if fully compare, string will not equal numeric !!
-            if (value != old) {
-                //date/dt old value has more length
-                if ((ftype === 'date' || ftype === 'dt') &&
-                    _Date.dtsToValue(value) === _Date.dtsToValue(old))
-                    continue;
-
+            if (!_Edit.sameValue(row, oldRow, fid, ftype)) {
                 result[fid] = value;
                 diff = true;
             }
@@ -281,7 +254,7 @@ class _Edit {
      * @param elm {element} link element
      * @param key {string} row key
      */
-    static async viewFileA(table: string, fid: string, elm: Elm, key: string) {
+    static async viewFileA(table: string, fid: string, elm: HtmlElm, key: string) {
         /*
         if (this.isNewKey(key)) {
             _Tool.msg(_BR.NewFileNotView);
@@ -320,28 +293,10 @@ class _Edit {
      * 增加隱藏欄位 _IsNew, 同時設為1
      * param obj {box} JQuery object
      */
-    /*
-    static addIsNew(box: JQuery): void {
-        var fid = _Edit.IsNew;
-        var field = box.find(_Input.fidFilter(fid));
-        if (field.length == 0)
-            field = box.append(`<input type="hidden" data-fid="${fid}" name="${fid}" value="1" >`);
-        else
-            field.val('1');
-    }
-    */
 
     /**
      * 刪除隱藏欄位 _IsNew
      * param obj {box} JQuery object
      */
-    /*
-    static removeIsNew(box: JQuery): void {
-        var fid = _Edit.IsNew;
-        var field = box.find(_Input.fidFilter(fid));
-        if (field.length > 0)
-            field.remove();
-    }
-    */
 }
 window._Edit = _Edit;

@@ -187,7 +187,7 @@ type MyPjaxState = MyPjaxOptions & {
                 return false;
             }
             const fragment = document.createElement('template');
-            fragment.innerHTML = text;
+            fragment.html(text);
             const title = fragment.content.querySelector('title');
             const nextTitle = title ? title.textContent : null;
             fragment.content.querySelectorAll('title').forEach(node => node.remove());

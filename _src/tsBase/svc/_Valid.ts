@@ -23,11 +23,11 @@ class _Valid {
 
     /**
      * 取得表單的驗證實例，尚未建立時才初始化。
-     * @param form jQuery 表單物件或原生 form 元素。
+     * @param form 原生 form 元素。
      * @throws 傳入的物件不是 form 元素。
      */
-    static init(form: JQuery | HTMLFormElement): MyValidator {
-        const element = form instanceof HTMLFormElement ? form : form?.[0];
+    static init(form: HtmlElm): MyValidator {
+        const element = form;
         if (!(element instanceof HTMLFormElement)) throw new Error('_Valid.init requires a form.');
         let validator = this.instances.get(element);
         if (!validator) {
@@ -48,8 +48,8 @@ class _Valid {
     }
 
     /** 清除表單的驗證訊息與狀態，不修改欄位值；沒有實例時略過。 */
-    static reset(form: JQuery): void {
-        if (form?.[0]) this.instances.get(form[0] as HTMLFormElement)?.reset();
+    static reset(form: ParentNode): void {
+        if (form instanceof HTMLFormElement) this.instances.get(form)?.reset();
     }
 
     /**
@@ -60,11 +60,11 @@ class _Valid {
      * @param rowId 明細列的 Id 值；找到時將欄位搜尋範圍限於該列。
      */
     static showError(fid: string, msg: string, eformId?: string, rowId?: string): void {
-        const form = eformId ? document.getElementById(eformId) : _me.eform0?.[0];
+        const form = eformId ? document.getElementById(eformId) : _me.eform0;
         if (!(form instanceof HTMLFormElement)) return;
         let scope: Element = form;
         if (rowId != null) {
-            const key = Array.from(form.querySelectorAll<HTMLInputElement>('input[data-fid="Id"]'))
+            const key = form.findAll<HTMLInputElement>('input[data-fid="Id"]')
                 .find(input => input.value === String(rowId));
             scope = key?.closest('tr, .xd-tr') || form;
         }

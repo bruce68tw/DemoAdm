@@ -1,75 +1,47 @@
-//radio欄位, 欄位型態使用 StrNum
+/** Radio 以 name 定位群組，O 函數接受群組中的單一元素。 */
 class _iRadio extends _iBase {
-    //=== get ===
-    //get checked data-value
-    static get(fid: string, box?: JQuery): string {
-        return this._getByName(fid, box);
+    static get(fid: string, box: ParentNode = document): string {
+        return this.getObj(fid, box)?.dataset.value ?? '';
     }
 
-    /**
-     * get checked data-value by fid
-     * param obj {object} single object
-     * param box {object} 可能為空值!!
-     */ 
-    static getO(obj: JQuery, box?: JQuery): string {
-        return this._getByName(_Obj.getName(obj), box);
+    static getO(obj: HtmlElm, box: ParentNode = document): string {
+        return obj ? this.get(_Obj.getName(obj), box) : '';
     }
 
-    //get checked object, 如果沒有選取則會回傳null !!
-    static getObj(fid: string, box?: JQuery): JQuery {
-        return _Obj.getByFt(`[name='${fid}']:checked`, box);
+    static getObj(fid: string, box: ParentNode = document): HtmlElmN {
+        return this.group(fid, box).find(obj => obj.checked) ?? null;
     }
 
-    //get data-value by checked name
-    private static _getByName(name: string, box?: JQuery): string {
-        const obj = this.getObj(name, box);
-        return _Obj.isEmpty(obj) ? '' : obj.data('value');
+    /** name 可能包含明細索引，直接比對屬性以避免 selector 跳脫問題。 */
+    private static group(name: string, box: ParentNode): HTMLInputElement[] {
+        return _Obj.findAll('input[type="radio"]', box).map(obj => obj as HTMLInputElement)
+            .filter(obj => obj.name === name);
     }
 
-    //=== set ===
-    //改成用name來查欄位
-    static set(fid: string, value: string, box?: JQuery) {
-        this._setByName(fid, value, box);
-    }
-    
-    static setO(obj: JQuery, value: string, box?: JQuery) {
-        this._setByName(_Obj.getName(obj), value, box);
+    static set(fid: string, value: string, box: ParentNode = document): void {
+        for (const obj of this.group(fid, box)) obj.checked = obj.dataset.value == value;
     }
 
-    static reset(fid: string, box?: JQuery) {
-        const objs = _Obj.getByFt(`[name='${fid}']`, box);
-        if (objs != null)
-            objs.prop('checked', false);
+    static setO(obj: HtmlElm, value: string, box: HtmlElm = document): void {
+        if (obj) this.set(_Obj.getName(obj), value, box);
     }
 
-    //set checked status by name & data-value
-    private static _setByName(name: string, value: string, box?: JQuery) {
-        const obj = _Obj.getByFt(`[name='${name}'][data-value='${value}']`, box);
-        if (obj != null) 
-            obj.prop('checked', true);
+    static reset(fid: string, box: HtmlElm = document): void {
+        for (const obj of this.group(fid, box)) obj.checked = false;
     }
 
-    //set status by name
-    //改成用name來查欄位
-    static setEdit(fid: string, status: boolean, box?: JQuery) {
-        //use getN() !!
-        this.setEditO(_Obj.get(fid, box), status);
+    static setEdit(fid: string, status: boolean, box: HtmlElm = document): void {
+        for (const obj of _Obj.getAll(fid, box)) this.setEditO(obj, status);
     }
 
-    /**
-     * setEditOs -> setEditO, 因為上層呼叫 setEditO !!
-     * @param {object} obj, 可以是複數
-     * @param {bool} status
-     */
-    static setEditO(obj: JQuery, status: boolean) {
-        obj.attr('disabled', !status ? 'disabled' : null); //use attr !!
+    static setEditO(obj: HtmlElm, status: boolean): void {
+        if (obj instanceof HTMLInputElement) obj.disabled = !status;
     }
 
     //for modal單選畫面
     //傳回checked一筆資料, 讀取tr全部data欄位
-    static getCheck0Tr(form: JQuery): JQueryN {
-        const radio = _Obj.getByFt(_iCheck.ftCheckeds, form).first();
-        return (radio.length == 1) ? radio.closest('tr') : null;
+    static getCheck0Tr(form: ParentNode): HtmlElmN {
+        return _Obj.find(_iCheck.ftCheckeds, form)?.closest<HtmlElm>('tr') ?? null;
     }
 
     /** * ?? for 多筆資料only(data-id)

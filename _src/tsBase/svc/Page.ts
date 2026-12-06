@@ -58,7 +58,7 @@ class Page {
         const pager = this.pager;
 
         if (arg.filterRows <= 0) {
-            _Obj.hide(pager);
+            pager?.each((_, element) => _Obj.hide(element));
             _Tool.msg(_BR.FindNone);
             return;
         }
@@ -142,7 +142,7 @@ class Page {
             }
         }
 
-        if (_Obj.isEmpty(this.linker)) {
+        if (!(this.linker?.length)) {
             window.location.href = url;
         } else {
             this.linker.attr('href', url);

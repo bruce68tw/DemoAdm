@@ -1,10 +1,8 @@
-$(function () {
-    _me.init();
-});
+_Fun.ready(() => _me.init());
 
 class XgFlowVo {
     //save, back button
-    divEditTbar = $('#divEditTbar');
+    divEditTbar: HtmlElmN = _Docu.getById('divEditTbar');
 
     //initial edit one/many, rowsBox(參數2) 使用 eform
     mNode = new EditMany('Id', 'eformNodes', 'tplNode', '.xd-tr');
@@ -14,7 +12,7 @@ class XgFlowVo {
     flowMany:FlowMany;
 
     //for flow test
-    divFlowTest = $('#divFlowTest');
+    divFlowTest: HtmlElmN = _Docu.getById('divFlowTest');
     nowFlowCode = '';
 
     constructor() {
@@ -74,7 +72,7 @@ class XgFlowVo {
             code: this.nowFlowCode,
             data: _iTextarea.get('Data', this.divFlowTest),
         };
-        await _Ajax.getStrA('SaveTest', data, function (error) {
+        await _Ajax.getStrA('SaveTest', data, (error) => {
             if (_Str.isEmpty(error)) {
                 _Tool.msg('作業完成。');
                 this.testToRead(true);
@@ -86,7 +84,7 @@ class XgFlowVo {
 
     //show Read form or not
     testToRead (toRead) {
-        _me.crudR.swap(toRead, _vo.divFlowTest);
+        if (this.divFlowTest) _me.crudR.swap(toRead, undefined, this.divFlowTest);
     }
 }
 _vo = new XgFlowVo();

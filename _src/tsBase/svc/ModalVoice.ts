@@ -51,7 +51,7 @@ class ModalVoice {
 
     showVoice(actionUrl: string): void {
         this.actionUrl = actionUrl;
-        _Modal.show(this.modal);
+        this.modal.each((_, element) => _Modal.show(element));
     }
 
     /** 可重複呼叫；先解除目前錄音的關聯，避免稍後的 stop/error 事件覆寫新一輪狀態。 */
@@ -77,7 +77,7 @@ class ModalVoice {
             }
         }
         this.btnRec.text(this.startLabel).removeClass('btn-danger').addClass('btn-primary');
-        _Btn.setEdit(this.btnRec, true);
+        this.btnRec.each((_, element) => _Btn.setEdit(element, true));
     }
 
     async onStartRecA(): Promise<void> {
@@ -88,7 +88,7 @@ class ModalVoice {
             this.recording = false;
             this.pending = true;
             window.clearInterval(active.timer);
-            _Btn.setEdit(this.btnRec, false);
+            this.btnRec.each((_, element) => _Btn.setEdit(element, false));
             this.setVoiceStatus('正在整理錄音…');
             // stop 後還有最後一個 dataavailable，須等 onstop 才組合音檔。
             try {
@@ -118,7 +118,7 @@ class ModalVoice {
         const requestSession = ++this.session;
         let stream: MediaStream | null = null;
         this.pending = true;
-        _Btn.setEdit(this.btnRec, false);
+        this.btnRec.each((_, element) => _Btn.setEdit(element, false));
         this.setVoiceStatus('正在請求麥克風權限…');
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -164,7 +164,7 @@ class ModalVoice {
                     String(elapsed % 60).padStart(2, '0'));
             }, 250);
             this.btnRec.text('結束錄音').removeClass('btn-primary').addClass('btn-danger');
-            _Btn.setEdit(this.btnRec, true);
+            this.btnRec.each((_, element) => _Btn.setEdit(element, true));
             this.setVoiceStatus('錄音中');
         } catch (error) {
             if (stream) this.clearStream(stream);
@@ -194,7 +194,7 @@ class ModalVoice {
         const upload = new AbortController();
         this.upload = upload;
         this.uploading = true;
-        _Btn.setEdit(this.btnRec, false);
+        this.btnRec.each((_, element) => _Btn.setEdit(element, false));
         this.setVoiceStatus('正在傳送並辨識語音…');
         try {
             // MediaRecorder 產生壓縮容器，先解碼成取樣資料，再編碼為真正的 WAV。
@@ -236,7 +236,7 @@ class ModalVoice {
 
             // 使用 text() 顯示逐字稿，不得將音訊中的文字作為 HTML 或程式執行。
             //this.setVoiceStatus(result.Text ? '辨識結果：' + result.Text : result.Message || '未辨識到人聲，請重新錄音。');
-            _Modal.hide(this.modal);    //關閉modal            
+            this.modal.each((_, element) => _Modal.hide(element));    //關閉modal
         } catch (error) {
             if (this.isOpen && session === this.session) {
                 this.setVoiceStatus(error instanceof RangeError
@@ -247,7 +247,7 @@ class ModalVoice {
             if (this.upload === upload) {
                 this.upload = null;
                 this.uploading = false;
-                _Btn.setEdit(this.btnRec, true);
+                this.btnRec.each((_, element) => _Btn.setEdit(element, true));
             }
         }
     }

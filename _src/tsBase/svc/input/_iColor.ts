@@ -11,19 +11,16 @@ class _iColor {
         });
     }
     */
-   
-    static get(fid: string, box: JQuery): string {
-        return _iColor.getO(_Obj.get(fid, box));
-    }
+
+    static get(fid: string, box: HtmlElm): string { return this.getO(_Obj.get(fid, box)); }
 
     //value by filter
-    static getF(filter: string, box: JQuery): string {
-        return _iColor.getO(_Obj.getByFt(filter, box));
-    }
+    static getF(filter: string, box: HtmlElm): string { return this.getO(box.find<HtmlElm>(filter)); }
 
     //value by object
-    static getO(obj: JQuery): string {
-        return _iColor.rgbToHex(obj.find('i').css('background-color') || '');
+    static getO(obj: HtmlElm): string {
+        const icon = obj?.find('i');
+        return icon ? this.rgbToHex(getComputedStyle(icon).backgroundColor) : '';
     }
 
     //convert jquery RGB color to hex(has #)
@@ -33,7 +30,7 @@ class _iColor {
         if (!parts) {
             return '';
         }
-        
+
         const hexParts: string[] = [];
         for (let i = 1; i <= 3; ++i) {
             let part = parseInt(parts[i], 10).toString(16);
@@ -51,16 +48,5 @@ class _iColor {
     },
     */
 
-    /*
-    set: function (fid, value, form) {
-        _iText.setO(_Obj.get(fid, form), value)
-    },
-    setF: function (filter, value, form) {
-        _iText.setO(_Obj.getByFt(filter, form), value)
-    },
-    setO: function (obj, value) {
-        obj.val(value);
-    },
-    */
 }
 window._iColor = _iColor;

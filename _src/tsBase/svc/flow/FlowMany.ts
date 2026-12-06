@@ -15,17 +15,17 @@ class FlowMany {
     private readonly FtStartNode = '.xf-start';
     private readonly InitLineCfg = { stroke: 'blue', strokeWidth: 2 };
 
-    private divLinesBox = $('#divLinesBox');
-    private eformNodes = $('#eformNodes');
-    private eformLines = $('#eformLines');
-    private modalNodeProp = $('#modalNodeProp');
-    private modalLineProp = $('#modalLineProp');
+    private divLinesBox: HtmlElmN = _Docu.getById('divLinesBox');
+    private eformNodes: HtmlElmN = _Docu.getById('eformNodes');
+    private eformLines: HtmlElmN = _Docu.getById('eformLines');
+    private modalNodeProp: HtmlElmN = _Docu.getById('modalNodeProp');
+    private modalLineProp: HtmlElmN = _Docu.getById('modalLineProp');
 
     private isEdit: boolean = false;
     private mNode: EditMany;
     private mLine: EditMany;
-    private eformNodeProp: JQuery;
-    private tbodyLineCond: JQuery;
+    private eformNodeProp: HtmlElmN;
+    private tbodyLineCond: HtmlElmN;
     private tplNode: string;
     private tplLine: string;
     private tplLineCond: string;
@@ -38,11 +38,11 @@ class FlowMany {
     constructor(areaId: string, mNode: EditMany, mLine: EditMany) {
         this.mNode = mNode;
         this.mLine = mLine;
-        this.eformNodeProp = this.modalNodeProp.find('form');
-        this.tbodyLineCond = this.modalLineProp.find('tbody');
-        this.tplNode = $('#tplNode').html();
-        this.tplLine = $('#tplLine').html();
-        this.tplLineCond = $('#tplLineCond').html();
+        this.eformNodeProp = this.modalNodeProp.find<HtmlElm>('form');
+        this.tbodyLineCond = this.modalLineProp.find<HtmlElm>('tbody');
+        this.tplNode = (_Docu.getById('tplNode')?.html() ?? '');
+        this.tplLine = (_Docu.getById('tplLine')?.html() ?? '');
+        this.tplLineCond = (_Docu.getById('tplLineCond')?.html() ?? '');
 
         const condOpMaps: string[] = [
             this.OrSep, ') || (',
@@ -74,7 +74,7 @@ class FlowMany {
 
     private fnMoveNode(node: FlowNode, x: number, y: number) {
         const rowBox = this.mNode.idToRowBox(node.getId());
-        _Form.loadRow(rowBox, { PosX: Math.floor(x), PosY: Math.floor(y) });
+        _Form.loadRow(rowBox[0], { PosX: Math.floor(x), PosY: Math.floor(y) });
     }
 
     private fnAfterAddLine(json: Json) {
@@ -139,7 +139,7 @@ class FlowMany {
         $(document).on(MouseEstr.MouseDown, function (evt: JQuery.MouseDownEvent) {
             const filter = me.FtMenu;
             if ($(evt.target).closest(filter).length === 0)
-                _Obj.hide($(filter));
+                ($(filter))?.each((_, element) => _Obj.hide(element));
         });
     }
 
@@ -260,12 +260,12 @@ class FlowMany {
     private _getCondStr(): string {
         const me = this;
         let condStr = '';
-        this.tbodyLineCond.find('tr').each(function (idx: number) {
+        $(this.tbodyLineCond).find('tr').each(function (idx: number) {
             const tr = $(this);
-            const str = (idx == 0 ? '' : _iSelect.get('AndOr', tr)) +
-                _iText.get('Fid', tr) + me.ColSep +
-                _iSelect.get('Op', tr) + me.ColSep +
-                _iText.get('Value', tr);
+            const str = (idx == 0 ? '' : _iSelect.get('AndOr', tr[0])) +
+                _iText.get('Fid', tr[0]) + me.ColSep +
+                _iSelect.get('Op', tr[0]) + me.ColSep +
+                _iText.get('Value', tr[0]);
             condStr += str;
         });
         return condStr;
@@ -273,7 +273,7 @@ class FlowMany {
 
     showNodeProp(node: FlowNode) {
         const rowBox = this.mNode.idToRowBox(node.getId());
-        _Form.loadRow(this.modalNodeProp, _Form.toRow(rowBox));
+        _Form.loadRow(this.modalNodeProp, _Form.toRow(rowBox[0]));
         _Modal.show(this.modalNodeProp);
     }
 
@@ -281,23 +281,23 @@ class FlowMany {
     showLineProp(line: FlowLine) {
         //show fields
         const rowBox = this.mLine.idToRowBox(line.getId());
-        const form = this.modalLineProp.find('form');
+        const form: HtmlElmN = this.modalLineProp.find<HtmlElm>('form');
         _iRead.set('FromNodeName', line.fromNode.getName(), form);
         _iRead.set('ToNodeName', line.toNode.getName(), form);
         _iSelect.set('FromType', line.getFromType(), form);
-        _iText.set('Sort', _iText.get('Sort', rowBox), form);
+        _iText.set('Sort', _iText.get('Sort', rowBox[0]), form);
 
         _Modal.show(this.modalLineProp);
 
         //load line conditions rows
-        this.tbodyLineCond.empty();
-        const condStr = _iText.get('CondStr', rowBox);
+        this.tbodyLineCond?.empty();
+        const condStr = _iText.get('CondStr', rowBox[0]);
         const condList = this._condStrToList(condStr);
         if (condList != null) {
             for (let i = 0; i < condList.length; i++) {
                 const newCond = $(this.tplLineCond);
-                _Form.loadRow(newCond, condList[i]);
-                this.tbodyLineCond.append(newCond);
+                _Form.loadRow(newCond[0], condList[i]);
+                this.tbodyLineCond?.append(...newCond.toArray());
             }
         }
     }
@@ -350,11 +350,11 @@ class FlowMany {
             Op: 'eq',
         };
         const cond = $(Mustache.render(this.tplLineCond, row));
-        _Form.loadRow(cond, row);
-        this.tbodyLineCond.append(cond);
+        _Form.loadRow(cond[0], row);
+        this.tbodyLineCond?.append(...cond.toArray());
     }
 
-    onDeleteLineCond(btn: Elm) {
+    onDeleteLineCond(btn: HtmlElm) {
         $(btn).closest('tr').remove();
     }
 
@@ -363,8 +363,8 @@ class FlowMany {
         const row = _Form.toRow(this.eformNodeProp);
         const node = this.nowFlowItem as FlowNode;
         const rowBox = this.mNode.idToRowBox(node.getId());
-        const oldName = _iText.get('Name', rowBox);
-        _Form.loadRow(rowBox, row);
+        const oldName = _iText.get('Name', rowBox[0]);
+        _Form.loadRow(rowBox[0], row);
 
         if (oldName != row.Name)
             node.setName(row.Name, true);
@@ -382,7 +382,7 @@ class FlowMany {
         };
         const line = this.nowFlowItem as FlowLine;
         const rowBox = this.mLine.idToRowBox(line.getId());
-        _Form.loadRow(rowBox, row);
+        _Form.loadRow(rowBox[0], row);
 
         line.setLabel(this._condStrToLabel(row.CondStr));
         line.setFromType(row.FromType);

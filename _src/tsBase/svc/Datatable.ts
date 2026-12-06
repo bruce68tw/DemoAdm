@@ -1,5 +1,6 @@
 // 專案表格封裝，使用 DataTables 3 原生 API。
 class Datatable {
+    private static searchListeners = new WeakMap<HTMLInputElement, (event: KeyboardEvent) => void>();
     dt: import('datatables.net').Api;
     findJson: Json;
     //found count, -1 for recount, name map to DataTables
@@ -56,6 +57,7 @@ class Datatable {
             processing: false,  //use custom processing msg
             serverSide: true,   //server pagination
             searching: false,
+            search: { return: true },
             paging: true,
             lengthChange: true, //set page rows
             info: true,         //show page info, include now page, total pages
@@ -73,7 +75,7 @@ class Datatable {
                 topStart: tbarHtml ? () => {
                     const toolbar = document.createElement('div');
                     toolbar.className = 'toolbar';
-                    toolbar.innerHTML = tbarHtml;
+                    toolbar.html(tbarHtml);
                     return toolbar;
                 } : null,
                 topEnd: null,
@@ -87,23 +89,20 @@ class Datatable {
                 //1.toolbar
                 // 工具列由 layout 建立。
 
-                //check filter existed
-                var filter = $(selector).closest('.dt-container').find('.dt-search input');
-                if (filter.length > 0) {
-                    //2.unbind first
-                    filter.off();
-
-                    //bind key enter for quick search
-                    const me = this;
-                    filter.on('keyup', function (this: HTMLInputElement, e: JQuery.KeyUpEvent) {
-                        if (e.key === 'Enter') {
-                            me.resetCount();
-                            me.dt.search(this.value).draw();     //must draw() !!
-                        }
-                    });
-                } else {
-                    //console.log('no dataTables filter !!');
-                    //return;
+                const filter = document.querySelector(selector)?.closest('.dt-container')
+                    ?.querySelector<HTMLInputElement>('.dt-search input');
+                if (filter) {
+                    const previous = Datatable.searchListeners.get(filter);
+                    if (previous) filter.removeEventListener('keyup', previous, true);
+                    const onKeyUp = (event: KeyboardEvent) => {
+                        if (event.key !== 'Enter') return;
+                        // 攔下 DataTables 內建的同次 keyup，避免重複查詢。
+                        event.stopImmediatePropagation();
+                        this.resetCount();
+                        this.dt.search(filter.value).draw();
+                    };
+                    filter.addEventListener('keyup', onKeyUp, true);
+                    Datatable.searchListeners.set(filter, onKeyUp);
                 }
             }.bind(this),
 
@@ -196,24 +195,6 @@ class Datatable {
             }
             config = _Json.copy(dtConfig, config);
         }
-
-        //add data-rwd-th if need
-        var obj = $(selector);
-        /*
-        if (_Fun.isRwd) {
-            //讀取多筆資料 header (set this._rwdTh[])
-            var me = this;
-            me._rwdTh = [];
-            dt.find('th').each(function (idx) {
-                me._rwdTh[idx] = $(this).text() + '：';
-            });
-            config.createdRow = function (row, data, dataIndex) {
-                $(row).find('td').each(function (idx) {
-                    $(this).attr('data-rwd-th', me._rwdTh[idx]);
-                });
-            };
-        }
-        */
 
         this.dt = new DataTable(selector, config);
     }

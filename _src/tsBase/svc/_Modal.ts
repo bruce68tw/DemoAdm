@@ -5,14 +5,10 @@
 class _Modal {
 
     //showO -> show
-    static show(obj: JQuery): void {
-        obj.modal('show');
-    }
+    static show(obj: HtmlElm): void { if (obj) bootstrap.Modal.getOrCreateInstance(obj).show(); }
     
     //hideO -> hide
-    static hide(obj: JQuery): void {
-        obj.modal('hide');
-    }
+    static hide(obj: HtmlElm): void { if (obj) bootstrap.Modal.getOrCreateInstance(obj).hide(); }
     
     /*
     static show(id: string): void {

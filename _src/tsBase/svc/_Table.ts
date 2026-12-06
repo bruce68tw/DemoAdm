@@ -3,26 +3,21 @@ class _Table {
      * 讀取某個欄位值
      * 傳回字串陣列
      */
-    static getFidValues(box: JQuery, trFilter: string, fid: string): string[] {
-        const ary: string[] = []; // return array
-        box.find(trFilter).each((_idx: number, trElm: Elm) => {
-            const key = _Input.get(fid, $(trElm)) as string;
-            ary.push(key);
-        });
-        return ary;
+    static getFidValues(box: HtmlElm, trFilter: string, fid: string): string[] {
+        return box.findAll<HtmlElm>(trFilter).map(obj => _Input.get(fid, obj));
     }
 
     /**
      * btn: fun button in tr
      */
     static rowMoveUp(): void {
-        const row = _Fun.getMe().closest('tr');
-        row.insertBefore(row.prev());
+        const row = _Fun.getMeElm()?.closest('tr');
+        row?.previousElementSibling?.before(row);
     }
 
     static rowMoveDown(): void {
-        const row = _Fun.getMe().closest('tr');
-        row.insertAfter(row.next());
+        const row = _Fun.getMeElm()?.closest('tr');
+        row?.nextElementSibling?.after(row);
     }
 
     /**
@@ -31,8 +26,8 @@ class _Table {
      * @param fid field id(name attribute)
      * @returns rows count
      */
-    static getRowCount(table: JQuery, fid: string): number {
-        return table.find(_Input.fidFilter(fid)).length;
+    static getRowCount(table: ParentNode, fid: string): number {
+        return _Obj.getAll(fid, table).length;
     }
 }
 window._Table = _Table;

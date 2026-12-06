@@ -1,20 +1,20 @@
 //program, 包含 crud功能
 class _Prog {
     //filter: '.x-prog-path',
-    static me: JQuery = null;       //prog path object
+    static me: HtmlElm[] = [];       //prog path object
     static initPath: string = '';   //original path
     static progPath: string = '';   //now prog path
     static progCode: string = '';   //now prog code
 
     static init() {
-        _Prog.me = $('.x-prog-path');
+        _Prog.me = _Obj.findAll('.x-prog-path');
         //_Prog.initPath = _Prog.me.text();
-        if (_Prog.me.text() == '') {
+        if (_Prog.me.every(obj => !obj.textContent)) {
             //F5 重整時 _Prog.progPath 為空
             if (_Str.isEmpty(_Prog.progPath)) {
                 //url menu -> prog path
                 const nowUrl = window.location.pathname;
-                const activeLink = $(`.x-leftmenu [href="${nowUrl}"]`);
+                const activeLink = _Obj.findAll('.x-leftmenu a[href]').find(obj => obj.getAttribute('href') === nowUrl);
                 const progPath = _Leftmenu.getMenuPath(activeLink); //從功能表找功能名稱
                 const progCode = _Prog.urlToProgCode(nowUrl);
                 _Prog.storePathAndCode(progPath, progCode);
@@ -22,7 +22,7 @@ class _Prog {
             }
 
             _Prog.initPath = _Prog.progPath;
-            _Prog.me.text(_Prog.initPath);
+            for (const obj of _Prog.me) obj.textContent = _Prog.initPath;
         }
     }
 
@@ -45,12 +45,8 @@ class _Prog {
     }
     */
 
-    static setBorder(status: boolean) {
-        const prog = $('.x-prog');
-        if (status)
-            prog.removeClass(_Fun.CssFlag);
-        else
-            prog.addClass(_Fun.CssFlag);
+    static setBorder(status: boolean): void {
+        for (const obj of _Obj.findAll('.x-prog')) obj.classList.toggle(_Fun.CssFlag, !status);
     }
 
     //storeProgPath -> storePath -> storePathAndCode
@@ -69,7 +65,7 @@ class _Prog {
     
     //reset path to initial
     static resetPath() {
-        _Prog.me.text(_Prog.initPath);
+        for (const obj of _Prog.me) obj.textContent = _Prog.initPath;
     }
 
     /**
@@ -92,7 +88,7 @@ class _Prog {
      * param name {string} fun name
      */
     static updFunName(name: string) {
-        _Prog.me.text(_Prog.initPath + '-' + name);
+        for (const obj of _Prog.me) obj.textContent = _Prog.initPath + '-' + name;
     }
 }
 window._Prog = _Prog;

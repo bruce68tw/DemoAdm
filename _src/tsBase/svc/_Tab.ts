@@ -1,10 +1,6 @@
 class _Tab {
-    static moveLeft(obj: JQuery): void {
-        obj.insertBefore(obj.prev());
-    }
+    static moveLeft(obj: HtmlElm): void { obj?.previousElementSibling?.before(obj); }
 
-    static moveRight(obj: JQuery): void {
-        obj.insertAfter(obj.next());
-    }
+    static moveRight(obj: HtmlElm): void { obj?.nextElementSibling?.after(obj); }
 }
 window._Tab = _Tab;

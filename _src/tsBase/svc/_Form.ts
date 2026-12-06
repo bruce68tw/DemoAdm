@@ -1,23 +1,17 @@
 //UI表
 class _Form {
     //讀取畫面輸入欄位的 Fid(Id), Label(Str), Type(Ext)
-    static getInputInfos(form: JQuery): IdStrExtDto[] {
+    static getInputInfos(form: ParentNode): IdStrExtDto[] {
         const infos: IdStrExtDto[] = [];
-        form.find('.x-input').each(function () {
-            const input = $(this);
-            const label = input.prev('.x-label').clone();
-
-            label.find('.x-required, .ico-info').remove();
-            const text = label.text().trim();
-
-            input.find('[data-fid]').each(function () {
-                const me = $(this);
-                const fid = me.attr('data-fid');
-                const type = me.attr('data-type');
-                if (fid) infos.push({ Id: fid, Str: text, Ext: type });
-            });
-        });
-
+        for (const input of _Obj.findAll('.x-input', form)) {
+            const label = input.previousElementSibling;
+            const copy = label?.matches('.x-label') ? label.cloneNode(true) as HtmlElm : null;
+            copy?.findAll('.x-required,.ico-info').forEach(obj => obj.remove());
+            const text = copy?.textContent.trim() ?? '';
+            for (const obj of input.findAll<HtmlElm>('[data-fid]')) {
+                if (obj.dataset.fid) infos.push({ Id: obj.dataset.fid, Str: text, Ext: obj.dataset.type });
+            }
+        }
         return infos;
     }
 
@@ -26,31 +20,23 @@ class _Form {
      * param form {object} input form
      * return {json}
      */ 
-    static toRow(form: JQuery): Json {
-        //skip link & read fields
+    static toRow(form: ParentNode): Json {
         const row: Json = {};
-        form.find(_Input.fidFilter()).filter(':not(.xi-unsave)').each(function () {
-            const obj = $(this);
-            row[_Input.getFid(obj)] = _Input.getO(obj, form);            
-        });
+        for (const obj of _Obj.findAll('[data-fid]:not(.xi-unsave)', form)) {
+            row[_Input.getFid(obj)] = _Input.getO(obj, form);
+        }
         return row;
     }
 
-    static toRowStr(form: JQuery): string {
-        return JSON.stringify(_Form.toRow(form));
-    }
+    static toRowStr(form: ParentNode): string { return JSON.stringify(this.toRow(form)); }
 
     /**
      * load json row into form UI (container object)
      * param form {object} form or box object
      * param json {json}
      */
-    static loadRow(form: JQuery, row: Json) {
-        for (const key in row) {
-            if (Object.prototype.hasOwnProperty.call(row, key)) {
-                _Input.set(key, row[key], form);
-            }
-        }
+    static loadRow(form: ParentNode, row: Json): void {
+        for (const fid of Object.keys(row ?? {})) _Input.set(fid, row[fid], form);
     }
 
     /**
@@ -58,52 +44,30 @@ class _Form {
      * param form {object}
      * param init {bool} 是否填入初始值, default false
      */
-    static reset(form: JQuery, init?: boolean) {
+    static reset(form: ParentNode, init?: boolean): void {
         _Valid.reset(form);
-        const items = form.find(_Input.fidFilter());
-        if (init) {
-            items.each(function () {
-                const obj = $(this);
-                _Input.setO(obj, obj.data('init'), form);
-            });
-        } else {
-            items.each(function () {
-                _Input.setO($(this), '', form);
-            });
-        }
+        for (const obj of _Obj.findAll(_Input.fidFilter(), form))
+            _Input.setO(obj, init ? $(obj).data('init') : '', form);
     }
 
     /**
      * check has file input or not
      */ 
-    static hasFile(form: JQuery): boolean {
-        return form.find(':file').length > 0;
-    }
+    static hasFile(form: ParentNode): boolean { return !!_Obj.find('input[type="file"]', form); }
 
     /**
      * set form inputs edit status
      * param form {object} jquery form/box
      * param status {bool} edit status
      */
-    static setEdit(form: JQuery, status: boolean) {
-        //text & textArea
-        _iText.setEditO(form.find('input:text'), status);
-        _iTextarea.setEditO(form.find('textarea'), status);
-
-        //date, dt
-        _iDate.setEditO(form.find('.date input'), status);
-
-        //dropdown
-        _iSelect.setEditO(form.find('select'), status);
-
-        //checkbox & radio
-        _iCheck.setEditO(form.find(':checkbox'), status);
-        _iRadio.setEditO(form.find(':radio'), status);
-
-        //TODO: html
-
-        //button
-        _Btn.setEdit(form.find('button'), status);
+    static setEdit(form: ParentNode, status: boolean): void {
+        for (const obj of _Obj.findAll('input,textarea,select', form)) {
+            if (obj.matches('input[type="checkbox"],input[type="radio"]')) _iCheck.setEditO(obj, status);
+            else if (obj.matches('.date input')) _iDate.setEditO(obj, status);
+            else _iBase.setEditO(obj, status);
+        }
+        for (const obj of _Obj.findAll('button', form)) _Obj.setEdit(obj, status);
+        _iHtml.setEdits(form, '', status);
     }
 
     /**
@@ -111,26 +75,9 @@ class _Form {
      * param hides {array} object array to hide
      * param shows {array} object array to show
      */
-    static hideShow(hides?: JQuery[], shows?: JQuery[]) {
-        //hide first
-        if (hides) {
-            for (let i = 0; i < hides.length; i++) {
-                const form1 = hides[i];
-                form1.fadeOut(500, function () {
-                    _Obj.hide(form1);
-                });
-            }
-        }
-
-        //show
-        if (shows) {
-            for (let i = 0; i < shows.length; i++) {
-                const form2 = shows[i];
-                form2.fadeIn(500, function () {
-                    _Obj.show(form2);
-                });
-            }
-        }
+    static hideShow(hides?: HtmlElmN[], shows?: HtmlElmN[]): void {
+        for (const form of hides ?? []) $(form).fadeOut(500, () => _Obj.hide(form));
+        for (const form of shows ?? []) $(form).fadeIn(500, () => _Obj.show(form));
     }
 }
 window._Form = _Form;

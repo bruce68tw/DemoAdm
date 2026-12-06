@@ -10,9 +10,9 @@ class _Tool {
     //是否錄音中
     //static recording: boolean = false;
 
-    static xMsg: JQuery;
+    static xMsg: HtmlElmN;
     //static xAns: JQuery;
-    static xAnsA: JQuery;
+    static xAnsA: HtmlElmN;
     static xAlert: JQuery;
     static xArea: JQuery;
     static xImage: JQuery;
@@ -27,9 +27,9 @@ class _Tool {
 
     static init(): void {
         // alert
-        _Tool.xMsg = $('#xMsg');      // 使用id
+        _Tool.xMsg = _Docu.getById('xMsg');      // 使用id
         //_Tool.xAns = $('#xAns');      // 使用id
-        _Tool.xAnsA = $('#xAnsA');    // 使用id, 非同步
+        _Tool.xAnsA = _Docu.getById('xAnsA');    // 使用id, 非同步
         _Tool.xAlert = $('.x-alert');
         _Tool.xArea = $('.x-area');
         _Tool.xImage = $('.x-image');
@@ -49,7 +49,7 @@ class _Tool {
      */
     static msg(msg: string, fnClose?: () => void): void {
         const box = _Tool.xMsg;
-        box.find(_Tool.FtMsgText).html(msg);
+        box.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.html(msg));
         _Modal.show(box);
 
         // set callback
@@ -82,7 +82,7 @@ class _Tool {
      */
     static async ansA(msg: string): Promise<boolean> {
         const box = _Tool.xAnsA;
-        box.find(_Tool.FtMsgText).html(msg);
+        box.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.html(msg));
         _Modal.show(box);
 
         // set callback
@@ -127,7 +127,7 @@ class _Tool {
         const box = _Tool.xAlert;
         box.find(_Tool.FtMsgText).text(msg);
         box.fadeIn(500, function () {
-            _Obj.show(box);
+            box?.each((_, element) => _Obj.show(element));
             setTimeout(function () {
                 _Tool.onAlertClose();
             }, 5000);   // show 5 seconds
@@ -136,12 +136,12 @@ class _Tool {
 
     // ??show waiting
     static showWait(): void {
-        _Obj.show(_Tool.xAlert);
+        _Tool.xAlert?.each((_, element) => _Obj.show(element));
     }
 
     // ??
     static hideWait(): void {
-        _Obj.hide(_Tool.xAlert);
+        _Tool.xAlert?.each((_, element) => _Obj.hide(element));
     }
 
     /**
@@ -159,8 +159,8 @@ class _Tool {
         // get value & yes button status
         const obj = box.find('textarea');
         obj.val(value);
-        _iTextarea.setEditO(obj, isEdit);
-        _Btn.setEdit(box.find('.xd-yes'), isEdit);
+        obj.each((_, element) => _iTextarea.setEditO(element, isEdit));
+        box.find('.xd-yes').each((_, element) => _Btn.setEdit(element, isEdit));
 
         // set callback function
         if (isEdit) {
@@ -168,13 +168,13 @@ class _Tool {
         }
 
         // show modal
-        _Modal.show(box);
+        box.each((_, element) => _Modal.show(element));
     }
 
     static onAreaYes(): void {
         const box = _Tool.xArea;
         if (_Tool._fnOnAreaYes) {
-            _Modal.hide(box);
+            box.each((_, element) => _Modal.hide(element));
             const value = box.find('textarea').val() as string;
             _Tool._fnOnAreaYes(value);
         }
@@ -189,7 +189,7 @@ class _Tool {
         const box = _Tool.xImage;
         box.find('img').attr('src', imageSrc);
         box.find('label').text(fileName);
-        _Modal.show(box);
+        box.each((_, element) => _Modal.show(element));
     }
 
     /**
@@ -198,7 +198,7 @@ class _Tool {
     static onAlertClose(): void {
         const box = _Tool.xAlert;
         box.fadeOut(500, function () {
-            _Obj.hide(box);
+            box?.each((_, element) => _Obj.hide(element));
         });
     }
 

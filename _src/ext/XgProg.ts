@@ -1,6 +1,4 @@
-﻿$(function () {
-    _me.init();
-});
+﻿_Fun.ready(() => _me.init());
 
 _vo = {
     mRoleProg: new EditMany('', 'tbodyRoleProg', 'tplRoleProg', 'tr'),

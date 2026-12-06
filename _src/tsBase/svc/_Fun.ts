@@ -16,7 +16,7 @@ class _Fun {
     static maxFileSize = 50971520;  //upload file limit(50M)
     static isRwd = false;   
     static pageRows = 10;   //must be 10,20(not 25),50,100
-    static nowElm: Elm;    //now dom event element
+    static nowElm: HtmlElm;    //now dom event element
     static lengthMenu = [10, 20, 50, 100];  //名稱配合 jquery datatables
     static jwtToken = '';   //for JWT, 登入後自行設定內容
 
@@ -55,15 +55,16 @@ class _Fun {
         //await _Fun.setLocaleA(locale);
         _Date.setLocale(locale);
 
-        //資安: 防止CSRF
-        $.ajaxSetup({
-            headers: {
-                'RequestVerificationToken': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
 
         //??可能是F5重整, 要新載入目前功能
         //_Prog.init();
+    }
+
+    /** 保留 ready 非同步執行特性，支援完整載入與 PJAX 插入的腳本。 */
+    static ready(callback: () => void): void {
+        const run = () => window.setTimeout(callback, 0);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+        else run();
     }
 
     static init2() {
@@ -73,11 +74,9 @@ class _Fun {
         _Fun.setEvent();    //最後執行
     }
 
-    static setEvent() {
-        //註冊事件, 避免使用inline script for CSRF
-        var body = $('body');
-        _Fun._setEvent2(body, 'click');
-        _Fun._setEvent2(body, 'change');
+    static setEvent(): void {
+        _Fun._setEvent2(document.body, 'click');
+        _Fun._setEvent2(document.body, 'change');
     }
 
     //#region AI 自動開啟/執行 查詢畫面
@@ -130,12 +129,12 @@ class _Fun {
         return $(_Fun.nowElm);
     }
 
-    static getMeElm(): Elm {
+    static getMeElm(): HtmlElm {
         return _Fun.nowElm;
     }
 
     static getMeValue(): string {
-        return _Input.getO($(_Fun.nowElm));
+        return _Input.getO(_Fun.nowElm);
     }
 
     /**
@@ -144,9 +143,9 @@ class _Fun {
      * param {object} box 容器
      * param {string} eventName name(不含on)
      */
-    private static _setEvent2(box: JQuery, eventName: string): void {
+    private static _setEvent2(box: HtmlElm, eventName: string): void {
         var event2 = 'on' + eventName;
-        box.on(eventName, `[data-${event2}]`, function (this: Elm) {
+        $(box).on(eventName, `[data-${event2}]`, function (this: HtmlElm) {
             _Fun.nowElm = this;
 
             const me = $(this);
@@ -173,12 +172,12 @@ class _Fun {
 
     //block ui
     static block(): void {
-        _Obj.show(_Tool.xWork);
+        _Tool.xWork?.each((_, element) => _Obj.show(element));
     }
 
     //unblock ui
     static unBlock(): void {
-        _Obj.hide(_Tool.xWork);
+        _Tool.xWork?.each((_, element) => _Obj.hide(element));
     }
 }
 window._Fun = _Fun;

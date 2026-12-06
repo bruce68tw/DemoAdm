@@ -1,19 +1,20 @@
-﻿$(function () {
-    _me.init();
-});
+_Fun.ready(() => _me.init());
+
 class XgRoleVo {
     mUserRole = new EditMany('Id', 'tbodyUserRole', 'tplUserRole', 'tr');
     mRoleProg = new EditMany('Id', 'tbodyRoleProg', 'tplRoleProg', 'tr');
 
-    divUrBody = $('#tbodyUserRole');    //tbody of user role
-    tplUr = $('#tplUserRole').html();   //tpl of user role
-    modalUser = $('#modalUser');        //modal for select user
-    modalUserBody: JQuery;  // = modalUser.find('tbody');
-    tplUser = $('#tplUser').html();     //tpl of modal user row
+    divUrBody = _Docu.getById('tbodyUserRole')!;    //tbody of user role
+    modalUser = _Docu.getById('modalUser')!;        //modal for select user
+    modalUserBody = this.modalUser.find<HtmlElm>('tbody')!;  // 選取用戶的明細容器
+    tplUr = _Docu.getById('tplUserRole')?.html() ?? '';   //tpl of user role
+    tplUser = _Docu.getById('tplUser')?.html() ?? '';     //tpl of modal user row
 
+    /*
     constructor() {
-        this.modalUserBody = this.modalUser.find('tbody');
+        this.modalUserBody = _Obj.find('tbody', this.modalUser);
     }
+    */
 
     //on open select user modal
     onOpenUser() {
@@ -28,10 +29,10 @@ class XgRoleVo {
             name: _iText.get('Name', this.modalUser),
         };
         await _Ajax.getJsonsA('GetUsers', data, (rows) => {
-            this.modalUserBody.empty();
+            this.modalUserBody?.empty();
             for (var i = 0; i < rows.length; i++) {
                 //這裡不必註記"新增"
-                this.modalUserBody.append($(Mustache.render(this.tplUser, rows[i])));
+                this.modalUserBody?.appendHtml(Mustache.render(this.tplUser, rows[i]));
             }
         });
     }
@@ -40,7 +41,7 @@ class XgRoleVo {
     onUserModalOk() {
         //get checked columns list
         var rows = [];
-        this.modalUserBody.find(_iCheck.ftChecked).each(function (idx:number) {
+        $(this.modalUserBody).find(_iCheck.ftChecked).each(function (idx:number) {
             var obj = $(this);
             var tr = obj.closest('tr');
             //data 屬性不區分大小寫 !!
@@ -61,13 +62,13 @@ class XgRoleVo {
         for (var i = 0; i < rowLen; i++) {
             //check existed
             var row = rows[i];
-            if (this.divUrBody.find('[value=' + row.UserId + ']').length > 0)
+            if (this.divUrBody.findAll<HtmlElm>('input').some(obj => _iBase.getO(obj) == row.UserId))
                 continue;
 
             var tr = $(Mustache.render(this.tplUr, row));
-            _Form.loadRow(tr, row);
-            this.mUserRole.setNewIdByBox(tr);
-            this.divUrBody.append(tr);
+            _Form.loadRow(tr[0], row);
+            this.mUserRole.setNewIdByBox(tr[0]);
+            this.divUrBody?.append(...tr.toArray());
         }
 
         //remove checked for next usage, hide modal
@@ -77,7 +78,6 @@ class XgRoleVo {
     }
 }
 _vo = new XgRoleVo();
-//var vo = _vo as XgRoleVo;
 
 _me = {
     init() {        

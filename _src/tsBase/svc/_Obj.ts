@@ -1,149 +1,120 @@
-// DOM 操作工具；既有 jQuery 方法保留，供呼叫端逐步遷移。
+/** 原生 HTML 元素工具；getData 暫保留既有 jQuery 快取讀取方式。 */
 class _Obj {
-    /**
-     * 取得範圍內第一個符合 CSS selector 的 HTML 元素，找不到時回傳 null。
-     * @param selector 原生 CSS selector，不支援 jQuery 專用選擇器。
-     * @param box 查詢範圍，預設為 document；不包含範圍元素本身。
-     * @typeParam T 預設 HTMLElement；可指定 HTMLInputElement 等具體型別。
-     * 泛型僅供型別檢查，不會在執行時驗證元素種類。
-     */
-    static find<T extends HTMLElement = HTMLElement>(
-        selector: string,
-        box: ParentNode = document
-    ): T | null {
-        return box.querySelector<T>(selector);
+    /** 查詢範圍內第一個符合 CSS selector 的元素，不包含 box 本身。 */
+    static find(selector: string, box: ParentNode = document): HtmlElmN {
+        return box instanceof HTMLElement
+            ? box.find<HtmlElm>(selector)
+            : box.querySelector<HtmlElm>(selector);
     }
 
-    /* ??
-    static toAny(obj: JQuery): any {
-        return obj as any;
-    }
-    */
-
-    static setEdit(obj: JQuery, status: boolean) {
-        obj.prop('disabled', !status);
+    /** 查詢所有符合的元素；找不到時回傳空陣列。 */
+    static findAll(selector: string, box: ParentNode = document): HtmlElm[] {
+        return box instanceof HTMLElement
+            ? box.findAll<HtmlElm>(selector)
+            : Array.from(box.querySelectorAll<HtmlElm>(selector));
     }
 
-    /**
-     * get object by name for input field
-     */
-    static get(fid: string, box: JQuery): JQuery {
-        return _Obj.getByFt(_Input.fidFilter(fid), box);
+    /** 依 data-fid 取得第一個欄位；fid 限英數字。 */
+    static get(fid: string, box: ParentNode = document): HtmlElmN {
+        return this.find(`[data-fid="${fid}"]`, box);
     }
 
-    /**
-     * getF -> getByFt
-     * get object by filter string
-     * 傳回JQuery物件, 裡面包含多個 element, 
-     */
-    static getByFt(ft: string, box: JQuery): JQuery {
-        const obj = box.find(ft);
-        if (obj.length === 0) {
-            return null;
-        } else {
-            return obj;
+    /** 依 data-fid 取得所有欄位；fid 限英數字，供 radio 群組或重複欄位使用。 */
+    static getAll(fid: string, box: ParentNode = document): HtmlElm[] {
+        return this.findAll(`[data-fid="${fid}"]`, box);
+    }
+
+    /** 依完整 id 查詢範圍內的第一個元素。 */
+    static getById(id: string, box: ParentNode = document): HtmlElmN {
+        return this.find('#' + id, box);
+    }
+
+    // 暫停使用：原方法並非前綴查詢，語意確認後再決定是否恢復。
+    // static getByPreFid(id: string, box: HtmlElm): HtmlElmN {
+    //     return this.getById(id, box);
+    // }
+
+    /** 設定單一表單控制項的停用狀態；集合請由呼叫端迭代。 */
+    static setEdit(obj: HtmlElmN, status: boolean): void {
+        if (obj?.matches('button,input,select,textarea,fieldset,optgroup,option')) {
+            obj.toggleAttribute('disabled', !status);
         }
     }
 
-    /**
-     * get object by id (#id), like for button
-     */
-    static getById(id: string, box: JQuery): JQuery {
-        return _Obj.getByFt('#' + id, box);
+    /** 取得元素 id；元素不存在時回傳空字串。 */
+    static getId(obj: HtmlElm): string {
+        return obj.id ?? '';
+    }
+
+    /** 取得元素 name；沒有該屬性時回傳空字串。 */
+    static getName(obj: HtmlElm): string {
+        return obj.getAttribute('name') ?? '';
+    }
+
+    /** 依版面尺寸判斷可見性，保留原本 jQuery :visible 的判斷方式。 */
+    static isShow(obj: HtmlElm): boolean {
+        return !!obj && !!(obj.offsetWidth || obj.offsetHeight || obj.getClientRects().length);
+    }
+
+    /** 判斷單一元素是否不存在；集合改由呼叫端檢查 length。 */
+    static isEmpty(obj: HtmlElmN): boolean {
+        return obj == null;
+    }
+
+    /** 判斷單一元素是否存在。 */
+    static notEmpty(obj: HtmlElmN): boolean {
+        return obj != null;
+    }
+
+    /** 判斷元素是否具有指定屬性。 */
+    static hasAttr(obj: HtmlElm, attr: string): boolean {
+        return obj.hasAttribute(attr) ?? false;
+    }
+
+    /** 移除 d-none，避免寫入 inline style。 */
+    static show(obj: HtmlElm): void {
+        obj.classList.remove('d-none');
+    }
+
+    /** 加上 d-none；集合請由呼叫端迭代。 */
+    static hide(obj: HtmlElm): void {
+        obj.classList.add('d-none');
+    }
+
+    /** 依專案布林轉換規則切換顯示狀態。 */
+    static showByStatus(obj: HtmlElm, status: any): void {
+        if (_Var.toBool(status)) this.show(obj);
+        else this.hide(obj);
     }
 
     //??
-    static getByPreFid(id: string, box: JQuery): JQuery {
-        return _Obj.getByFt('#' + id, box);
-    }
-
-    /**
-     * get id of object
-     */
-    static getId(obj: JQuery): string {
-        return (obj && obj.length > 0) ? (obj.attr('id') || '') : '';
-    }
-
-    /**
-     * get name of object
-     */
-    static getName(obj: JQuery): string {
-        return (obj && obj.length > 0) ? (obj.attr('name') || '') : '';
-    }
-
-    /**
-     * check object is visible or not
-     */
-    static isShow(obj: JQuery): boolean {
-        return obj.is(':visible');
-    }
-
-    /**
-     * check object existed or not
-     */
-    static isEmpty(obj: JQuery): boolean {
-        return (obj == null || obj.length === 0);
-    }
-
-    /**
-     * isExist -> notEmpty
-     * check object existed or not
-     */
-    static notEmpty(obj: JQuery): boolean {
-        return !_Obj.isEmpty(obj);
-    }
-
-    /**
-     * check object has attribute or not
-     * return boolean
-     */
-    static hasAttr(obj: JQuery, attr: string): boolean {
-        return (obj.attr(attr) != null);
-    }
-
-    //如果使用show()/hide()會動態寫入 inline style, 造成CSRF !!
-    static show(obj: JQuery) {
-        obj.removeClass('d-none');
-    }
-
-    static hide(obj: JQuery) {
-        obj.addClass('d-none');
-    }
-
-    //status可能傳入文字!!
-    static showByStatus(obj: JQuery, status: any) {
-        if (_Var.toBool(status)) {
-            _Obj.show(obj);
-        } else {
-            _Obj.hide(obj);
-        }
-    }
-
-    //如果data-屬性不存在會傳回''
-    static getData(obj: JQuery, fid: string): string {
+    // 如果 data- 屬性不存在會傳回 ''；依要求暫不修改此實作。
+    static getData(obj: HtmlElm, fid: string): string {
         //return obj.attr('data-' + fid) || '';
-        return String(obj.data(fid) ?? '');
+        return String($(obj).data(fid) ?? '');
     }
 
+    //??
     /**
-     * jquery data() 只寫入 jquery 暫存, 不寫入 DOM !!
-     * param {object} obj
-     * param {string} fid
-     * param {string} value
+     * 接受原生元素，但暫時仍寫入與 getData 相同的 jQuery 快取。
+     * 待 getData 語意討論後再一併遷移，避免編輯舊值讀寫不一致。
      */
-    static setData(obj: JQuery, fid: string, value: string) {
-        //obj.attr('data-' + fid, value);
-        obj.data(fid, value);
+    static setData(obj: HtmlElmN, fid: string, value: string): void {
+        if (obj) $(obj).data(fid, value);
     }
 
-    //傳回小寫tagName
-    static tagName(obj: JQuery): string {
-        return obj[0].tagName.toLowerCase();
+    /** 取得小寫 tagName；元素不存在時回傳空字串。 */
+    static tagName(obj: HtmlElm): string {
+        return obj.tagName.toLowerCase() ?? '';
     }
 
-    //rename css class
-    static renameCss(obj: JQuery, oldCss: string, newCss: string) {
-        obj.removeClass(oldCss).addClass(newCss);
+    /** 替換 CSS class；支援空白分隔的多個 class。 */
+    static renameCss(obj: HtmlElm, oldCss: string, newCss: string): void {
+        //if (!obj) return;
+        const oldNames = oldCss.split(/\s+/).filter(Boolean);
+        const newNames = newCss.split(/\s+/).filter(Boolean);
+        obj.classList.remove(...oldNames);
+        obj.classList.add(...newNames);
     }
 }
 window._Obj = _Obj;

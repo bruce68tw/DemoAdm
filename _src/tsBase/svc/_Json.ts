@@ -1,5 +1,11 @@
 class _Json {
 
+    /** 讀取欄位並統一空值，保留 0、false 等有效值。 */
+    static getValue(row: Json | null, fid: string): any {
+        const value = row?.[fid];
+        return _Var.isEmpty(value) ? null : value;
+    }
+
     /**
      * add json object into another object
      * param {object} source source object
@@ -87,7 +93,9 @@ class _Json {
     }
 
     static isEmpty(json: any): boolean {
-        return json == null || $.isEmptyObject(json);
+        // 與原 isEmptyObject 相同，包含繼承的可列舉屬性。
+        for (const key in json) return false;
+        return true;
     }
 
     static notEmpty(json: any): boolean {
@@ -150,7 +158,8 @@ class _Json {
             return null;
 
         return rows.filter(function (row) {
-            return row[fid] === value;
+            // UI 主鍵通常是字串，允許與後端的數字主鍵匹配。
+            return row[fid] == value;
         });
     }
 
@@ -171,66 +180,38 @@ class _Json {
      * param level {int} (default 0) debug purpose, base 0
      * return void
      */
-    static removeNull(obj: any, level?: number): void {
-        //debugger;
-        const currentLevel = level || 0;
-        $.each(obj, function (key: string, value: any) {
-            if (value === null) {
-                //delete only null, empty is not !!
-                delete obj[key];
-            } else if (_Json.isKeyValue(value)) {
-                _Json.removeNull(value, currentLevel + 1);
-            } else if (Array.isArray(value)) {
-                //check
+    static removeNull(obj: any, level = 0): void {
+        if (obj == null) return;
+        // 陣列保留原長度及空洞語意；一般物件包含繼承的可列舉欄位。
+        const keys: string[] = [];
+        if (Array.isArray(obj)) {
+            for (let i = 0; i < obj.length; i++) keys.push(String(i));
+        } else {
+            for (const key in obj) keys.push(key);
+        }
+        for (const key of keys) {
+            const value = obj[key];
+            if (value === null) delete obj[key];
+            else if (this.isKeyValue(value)) this.removeNull(value, level + 1);
+            else if (Array.isArray(value)) {
                 const len = value.length;
-                if (len == 0) {
-                    delete obj[key];
-                    return; //continue
+                if (!len) { delete obj[key]; continue; }
+                if (!this.isKeyValue(value[0])) {
+                    if (value.every(item => !_Str.notEmpty(item))) delete obj[key];
+                    continue;
                 }
-
-                //case of string array
-                if (!_Json.isKeyValue(value[0])) {
-                    let isEmpty = true;
-                    for (let i = 0; i < len; i++) {
-                        if (_Str.notEmpty(value[i])) {
-                            isEmpty = false;
-                            break;
-                        }
-                    }
-                    if (isEmpty)
-                        delete obj[key];
-                    return; //continue
+                for (let i = 0; i < len; i++) {
+                    this.removeNull(value[i], level + 1);
+                    if (this.isEmpty(value[i])) value[i] = null;
                 }
-
-                //case of json array
-                $.each(value, function (k2: any, v2: any) {
-                    _Json.removeNull(v2, currentLevel + 1);
-
-                    if (_Json.isEmpty(v2))
-                        value[k2] = null;
-                });
-
-                //check json and remove if need
-                let isEmpty = true;
-                //from end
+                let empty = true;
                 for (let i = len - 1; i >= 0; i--) {
-                    if (!_Json.isEmpty(value[i])) {
-                        isEmpty = false;
-                    } else if (isEmpty) {
-                        //delete array element
-                        delete value[i];
-                    } else {
-                        value[i] = null;
-                    }
+                    if (!this.isEmpty(value[i])) empty = false;
+                    else if (empty) delete value[i];
+                    else value[i] = null;
                 }
-                if (isEmpty)
-                    delete obj[key];
+                if (empty) delete obj[key];
             }
-        });
-
-        if (_Json.isEmpty(obj)) {
-            // Note: assigned to parameter reference, won't affect original root variable, but mimics original JS design
-            obj = null;
         }
     }
 }

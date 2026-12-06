@@ -1,7 +1,7 @@
 //button
 class _Btn {
-    static setEdit(btn: JQuery, status: boolean): void {
-        btn.prop('disabled', !status);
+    static setEdit(btn: HtmlElm, status: boolean): void {
+        _Obj.setEdit(btn, status);
     }
 }
 window._Btn = _Btn;

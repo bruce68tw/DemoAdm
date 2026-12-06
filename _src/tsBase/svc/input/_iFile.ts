@@ -5,14 +5,15 @@ class _iFile extends _iBase {
      * get border object
      * param obj {object} input object
      */ 
-    static getBorder(obj: JQuery): JQuery {
-        return obj.prev();
+    static getBorder(obj: HtmlElm): HtmlElmN {
+        return obj?.previousElementSibling as HtmlElmN;
     }
 
-    static setO(obj: JQuery, value: string): void {
-        obj.val(value);     //set hidden input value
-        _iFile._eloToLink(obj).text(value);  //set link show text
-        if (obj?.[0]) void _Valid.elementA(obj[0]);
+    static setO(obj: HtmlElm, value: string): void {
+        _iBase.setO(obj, value);
+        const link = this._eloToLink(obj);
+        if (link) link.textContent = value ?? '';
+        if (obj) void _Valid.elementA(obj);
     }
     //#endregion
 
@@ -24,24 +25,15 @@ class _iFile extends _iBase {
      * param box {object} form/row object
      * return {boolean} has file or not
      */
-    static dataAddFile(data: FormData, fid: string, serverFid: string, box: JQuery): boolean {
-        const obj = _Obj.get(fid, box);
-        const file = _iFile.getUploadFile(_iFile._eloToFile(obj));
-        const hasFile = (file != null);
-        if (hasFile) {
-            data.append(serverFid, file!);
-        }
-        return hasFile;
+    static dataAddFile(data: FormData, fid: string, serverFid: string, box: HtmlElm): boolean {
+        const file = this.getUploadFile(this._eloToFile(_Obj.get(fid, box)));
+        if (file) data.append(serverFid, file);
+        return file != null;
     }
 
     //#region event start
     //onclick file button
-    static onOpenFile(): void {
-        const btn = _Fun.getMeElm();
-        const file = _iFile._eloToFile(btn);
-        //file.focus().trigger('click'); //focus first !!
-        file.trigger('click'); //不必先focus !!
-    }
+    static onOpenFile(): void { this._eloToFile(_Fun.getMeElm())?.click(); }
 
     //file: input element
     static onChangeFile(): void {
@@ -87,18 +79,11 @@ class _iFile extends _iBase {
 
     //?? initial after load rows
     static zz_init(fid: string, path: string, form?: JQuery): void {
-        const fileObj = _Obj.get(fid, form);
+        const fileObj = $(form?.toArray().flatMap(root => _Obj.getAll(fid, root)) ?? []);
         fileObj.val('');
         //_iFile.setFun(fileObj, ''); //set fun to empty
         //_iFile.setPathByFile(fileObj, path);
 
-        /*
-        //file element 要 reset
-        var file = _Obj.getByFt(_iFile.fileF(id), form);
-        //var $el = $('#example-file');
-        file.wrap('<form>').closest('form').get(0).reset();
-        file.unwrap();
-        */
     }
 
     //=== private function below ===
@@ -107,53 +92,35 @@ class _iFile extends _iBase {
      * param elm {element}
      * return {object} file box object
      */
-    private static _eloToBox(elm: Elm | JQuery): JQuery {
-        return $(elm).closest('.xi-box');
-    }
-    
+    private static _eloToBox(elm: HtmlElm): HtmlElmN { return elm?.closest<HtmlElm>('.xi-box') ?? null; }
+
     //get file object
-    private static _eloToFile(elm: Elm | JQuery): JQuery {
-        return _iFile._boxGetFile(_iFile._eloToBox(elm));
-    }
-    
+    private static _eloToFile(elm: HtmlElm): HtmlElmN { return this._boxGetFile(this._eloToBox(elm)); }
+
     //get input object
-    private static _eloToObj(elm: Elm | JQuery): JQuery {
-        return _iFile._boxGetInput(_iFile._eloToBox(elm));
-    }
-    
+    private static _eloToObj(elm: HtmlElm): HtmlElmN { return this._boxGetInput(this._eloToBox(elm)); }
+
     //get link object
-    private static _eloToLink(elm: Elm | JQuery): JQuery {
-        return _iFile._boxGetLink(_iFile._eloToBox(elm));
-    }
+    private static _eloToLink(elm: HtmlElm): HtmlElmN { return this._boxGetLink(this._eloToBox(elm)); }
 
     /**
      * box get link object
      * param box {object} box object
      */
-    private static _boxGetLink(box: JQuery): JQuery {
-        //return box.find('a');
-        return box.find('a').last();
+    private static _boxGetLink(box: HtmlElm): HtmlElmN {
+        const links = box.findAll<HtmlElm>('a');
+        return links[links.length - 1] ?? null;
     }
-    
-    private static _boxGetFile(box: JQuery): JQuery {
-        return box.find(':file');
-    }
+
+    private static _boxGetFile(box: HtmlElm): HtmlElmN { return box.find<HtmlElm>('input[type="file"]'); }
 
     //_boxGetObj -> _boxGetInput
     //box get input object
-    private static _boxGetInput(box: JQuery): JQuery {
-        return box.find('[data-type=file]');
-    }
+    private static _boxGetInput(box: HtmlElm): HtmlElmN { return box.find<HtmlElm>('[data-type=file]'); }
 
     //border get uploaded file, return null if empty
-    static getUploadFile(fileObj: JQuery): File | null {
-        if (fileObj.length === 0) {
-            return null;
-        }
-
-        const inputElm = fileObj.get(0) as HTMLInputElement;
-        const files = inputElm.files;
-        return (files && files.length > 0) ? files[0] : null;
+    static getUploadFile(fileObj: HtmlElm): File | null {
+        return fileObj instanceof HTMLInputElement ? fileObj.files?.[0] ?? null : null;
     }
 }
 window._iFile = _iFile;

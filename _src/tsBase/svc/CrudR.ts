@@ -22,7 +22,7 @@ class CrudR {
     //global
     //temp: Json;
     hasDraft: boolean;  //是否有草稿功能
-    divRead: JQuery;
+    divRead: HtmlElmN;
     dt: Datatable;
 
     private _updName: string;
@@ -40,19 +40,17 @@ class CrudR {
         //this.temp = {};
 
         //1.set instance variables
-        this.divRead = $('#divRead');
-        var rform: JQuery = null;
-        var rform2: JQuery = null;
-        var hasRead: boolean = this.divRead.length > 0;
+        this.divRead = _Docu.getById('divRead');
+        var rform: HtmlElmN = null;
+        var rform2: HtmlElmN = null;
+        var hasRead: boolean = this.divRead != null;
 
         //check ai data
         var isAiQuery = _Fun.checkAiFid('IsQuery', '1');
 
         if (hasRead) {
-            rform = $('#formRead');
-            if (rform.length === 0) rform = null;
-            rform2 = $('#formRead2');
-            if (rform2.length === 0) rform2 = null;
+            rform = _Docu.getById('formRead');
+            rform2 = _Docu.getById('formRead2');
             if (rform != null) _iDate.init(rform);
             if (rform2 != null) _iDate.init(rform2);
 
@@ -92,7 +90,7 @@ class CrudR {
         this._updName = updName;
 
         //是否有草稿功能
-        this.hasDraft = $('#btnDraft').length > 0;
+        this.hasDraft = _Docu.getById('btnDraft') != null;
 
         //2.init edit
         new CrudE(edits);
@@ -121,7 +119,7 @@ class CrudR {
         // 與 UiNames 逐筆對齊；非下拉欄位保留空陣列，選項只傳顯示文字。
         const optNames: string[][] = fields.map(field => {
             const names: string[] = [];
-            const input = _Obj.get(field.Id, box);
+            const input = $(_Obj.getAll(field.Id, box));
             input?.filter('select').find('option').each(function () {
                 names.push($(this).text().trim());
             });
@@ -324,26 +322,26 @@ class CrudR {
         if (_me.rform == null) return null;
 
         var row: Json = _Form.toRow(_me.rform);
-        var find2: JQuery = _me.rform2;
-        if (find2 !== null && _Obj.isShow(find2))
+        var find2: HtmlElmN = _me.rform2;
+        if (find2 !== null && _Obj.isShow(find2 ?? null))
             _Json.copy(_Form.toRow(find2), row);
         return row;
     }
 
     /**
-     * 移除參數 nowDiv, fnCallback
+     * 切換查詢與編輯容器，可指定測試流程等額外編輯區。
      * change newDiv to active
      * @param toRead {bool} show divRead or not
      * //param nowDiv {object} (default _me.divEdit) now div to show
      * //param fnCallback {function} (optional) callback function
      */
-    swap(toRead: boolean, fnCallback?: () => void) {
+    swap(toRead: boolean, fnCallback?: () => void, editDiv?: HtmlElmN) {
         //同時有read, edit才執行
         if (!_me.hasRead || !_me.hasEdit) return;
 
         //考慮多個編輯畫面
-        var divEdit = _me.crudE.getDivEdit();
-        var oldDiv: JQuery, newDiv: JQuery;
+        var divEdit = editDiv ?? _me.crudE.getDivEdit();
+        var oldDiv: HtmlElmN, newDiv: HtmlElmN;
         if (toRead) {
             oldDiv = divEdit;
             newDiv = this.divRead;
@@ -352,13 +350,15 @@ class CrudR {
             newDiv = divEdit;
         }
 
-        oldDiv.addClass('x-off');
+        oldDiv?.classList.add('x-off');
         setTimeout(() => {
-            oldDiv.addClass('d-none').removeClass('x-off');
-            newDiv.removeClass('d-none').addClass('x-on');
+            oldDiv?.classList.add('d-none');
+            oldDiv?.classList.remove('x-off');
+            newDiv?.classList.remove('d-none');
+            newDiv?.classList.add('x-on');
 
             setTimeout(() => {
-                newDiv.removeClass('x-on');
+                newDiv?.classList.remove('x-on');
 
                 if (fnCallback) {
                     fnCallback();
@@ -422,7 +422,7 @@ class CrudR {
     onFind2() {
         var find2 = _me.rform2;
         if (find2 == null) return;
-        else if (_Obj.isShow(find2)) _Form.hideShow([find2]);
+        else if (_Obj.isShow(find2 ?? null)) _Form.hideShow([find2]);
         else _Form.hideShow(null, [find2]);
     }
 
@@ -485,8 +485,8 @@ class CrudR {
      * me {element} checkbox element
      * key {string} row key
      */
-    async onSetStatus(elm: Elm, key: string) {
-        var status: boolean = _iCheck.isCheckedO($(elm));
+    async onSetStatus(elm: HtmlElm, key: string) {
+        var status: boolean = _iCheck.isCheckedO(elm);
         await _Ajax.getStrA('SetStatus', { key: key, status: status }, function (msg: string) {
             _Tool.alert(_BR.UpdateOk);
         });
@@ -500,10 +500,10 @@ class CrudR {
      * @param fid {string} fid
      */
     //onCheckAll(me, box, fid) {
-    onCheckAll(elm: Elm, box: JQuery) {
-        const status = _iCheck.isCheckedO($(elm));
-        const obj = box.find(_iCheck.ftCheckeds + ':not(:disabled)');
-        _iCheck.setO(obj, status ? '1' : '0');
+    onCheckAll(elm: HtmlElm, box: HtmlElm) {
+        const status = _iCheck.isCheckedO(elm);
+        const obj = $(box).find(_iCheck.ftCheckeds + ':not(:disabled)');
+        obj.each((_, element) => _iCheck.setO(element, status ? '1' : '0'));
     }
 
     /**
@@ -532,7 +532,7 @@ class CrudR {
      * box {string} row key
      * fid {string} 
      */
-    async onDeleteRows(box: JQuery) {
+    async onDeleteRows(box: HtmlElm) {
         //get selected keys
         var keys: StrNum[] = _iCheck.getCheck0Values(box);
         if (keys.length === 0) {

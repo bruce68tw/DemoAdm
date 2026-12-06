@@ -118,6 +118,7 @@ function doJsLib() {
             `${dir}jquery-3.7.1.min.js`,
             `${dir}bootstrap.bundle-5.2.3.min.js`,
             `${dir}vanillajs-datepicker-1.3.4.min.js`,
+            `${dir}quill-2.0.3.min.js`,
             `${dir}dataTables-3.1.6.min.js`,
             `${dir}dataTables.bootstrap5-3.1.6.min.js`,
             `${dir}just-validate-4.3.0.min.js`,
@@ -153,7 +154,7 @@ function doCssLib() {
         `${dir}bootstrap-5.2.3.css`,
         `${dir}dataTables.bootstrap5-3.1.6.min.css`,
         `${dir}vanillajs-datepicker-bs5-1.3.4.min.css`,
-        //`${dir}summernote-bs5.css`,
+        `${dir}quill.snow-2.0.3.css`,
         `${dir}icomoon.css`
         ])
         .pipe(concat("lib.min.css"))

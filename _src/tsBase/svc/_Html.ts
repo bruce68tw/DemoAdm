@@ -8,7 +8,7 @@ class _Html {
     }
 
     static loadThemeByElm(): void {
-        const color = _iSelect.getO(_Fun.getMe()) as string;
+        const color = _iSelect.getO(_Fun.getMeElm()) as string;
         _Html.loadTheme(color);
     }
 
@@ -26,25 +26,25 @@ class _Html {
 
     //see: https://stackoverflow.com/questions/14346414/how-do-you-do-html-encode-using-javascript
     static encode(value: unknown): string {
-        return $('<div/>').text(value as string).html() ?? '';
+        const element = document.createElement('div');
+        element.textContent = value == null ? '' : String(value);
+        return element.html();
     }
 
     static decode(value: string): string {
-        return $('<div/>').html(value).text() ?? '';
+        const template = document.createElement('template');
+        template.html(value ?? '');
+        return template.content.textContent ?? '';
     }
 
     //?? 更新html欄位內容, 讀取 text()
-    static update(id: string, box?: JQuery): void {
-        const filter = '#' + id;
-        const obj = (box === undefined) ? $(filter) : box.find(filter);
-        //obj.text(value);
-        //obj.summernote('code', $(filter).text());
-        //debugger;
-        (obj as any).summernote('code', obj.text());
+    static update(id: string, box?: ParentNode): void {
+        const obj = _Obj.getById(id, box ?? document);
+        if (obj) _iHtml.setO(obj, _iBase.input(obj)?.value ?? obj.textContent ?? '');
     }
 
     //??
-    static updates(ids: string[], box?: JQuery): void {
+    static updates(ids: string[], box?: ParentNode): void {
         for (let i = 0; i < ids.length; i++) {
             _Html.update(ids[i], box);
         }

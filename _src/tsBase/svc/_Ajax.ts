@@ -97,7 +97,7 @@ class _Ajax {
      * param fnOk {function} 目前無作用
      * return {file/string(錯誤訊息)/空白(檔案不存在)}
      */
-    static async getFileA(url: string, data: Json, elm?: Elm, fnOk?: (res: any) => void): Promise<void> {
+    static async getFileA(url: string, data: Json, elm?: HtmlElm, fnOk?: (res: any) => void): Promise<void> {
         const args = new URLSearchParams(data);
         const resp = await fetch(`${url}?${args}`);
         if (resp.ok) {
@@ -225,7 +225,7 @@ class _Ajax {
                     const edit = (row.EditNo == 0) 
                         ? _me.edit0 : (_me.crudE as CrudE).getEditByNo(row.EditNo);
                     const scope = edit instanceof EditMany && row.RowId != null
-                        ? edit.idToRowBox(row.RowId)?.[0] : edit.eform?.[0];
+                        ? edit.idToRowBox(row.RowId)?.[0] : edit.eform;
                     if (scope) edit.validator.showErrors({ [row.Fid]: row.Msg }, scope);
                 }
             //todo: 考慮下載檔案

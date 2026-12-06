@@ -13,7 +13,7 @@ class _Date {
      * params {object} box box object
      * return {json} 包含start, end欄位
      */
-    static getStartEnd(start: string, end: string, box: JQuery): void {
+    static getStartEnd(start: string, end: string, box: HtmlElm): void {
         //var start2 = box.find
     }
 
@@ -174,7 +174,7 @@ class _Date {
 
     //?? get datetime string
     //time為下拉欄位
-    static getDt(fDate: string, fTime: string, box: JQuery): string {
+    static getDt(fDate: string, fTime: string, box: HtmlElm): string {
         var date = _iDate.get(fDate, box);
         var time = _iSelect.get(fTime, box);
         return (date == '') ? '' :

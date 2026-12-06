@@ -39,11 +39,12 @@ class MyValidator {
 
     /** 排除不可編輯及一般隱藏欄位；.xd-valid 隱藏代理欄位仍需驗證。 */
     private eligible(input: ValidInput): boolean {
-        if (input.closest('.datepicker-dropdown')) return false;
-        if (input.matches(':disabled, .xi-read, .xi-unsave, .note-editable.panel-body')) return false;
+        if (input.closest('.datepicker-dropdown,.xd-quill')) return false;
+        if (_iHtml.isEditor(input)) return _iHtml.isEnabled(input) && !input.matches(':disabled,.xi-unsave');
+        if (input.matches(':disabled, .xi-read, .xi-unsave')) return false;
         if (input.classList.contains('xd-valid')) return true;
         return !input.matches('input[type=hidden],input[type=button],input[type=submit],input[type=reset]') &&
-            !$(input).is(':hidden');
+            _Obj.isShow(input);
     }
 
     /** 移除失效欄位並註冊新欄位，將各欄位錯誤容器放在 .xi-box 後方。 */
@@ -52,13 +53,13 @@ class MyValidator {
         for (const [input, field] of this.fields) {
             if (!this.form.contains(input) || !this.eligible(input)) {
                 this.engine.removeField(field.selector);
-                (input.closest('.xi-box') || input).classList.remove('error');
+                (input.closest('.xi-box') || _iHtml.getHost(input) || input).classList.remove('error');
                 field.host.remove();
                 input.removeAttribute('data-jv-key');
                 this.fields.delete(input);
             }
         }
-        this.form.querySelectorAll<ValidInput>('input,select,textarea').forEach(input => {
+        this.form.findAll<ValidInput>('input,select,textarea').forEach(input => {
             if (!this.eligible(input) || this.fields.has(input)) return;
             const key = _Valid.nextKey();
             input.setAttribute('data-jv-key', key);
@@ -66,7 +67,7 @@ class MyValidator {
             const host = document.createElement('span');
             host.className = 'xd-valid-errors';
             host.setAttribute('aria-live', 'polite');
-            (input.closest('.xi-box') || input).after(host);
+            (input.closest('.xi-box') || _iHtml.getHost(input) || input).after(host);
             this.fields.set(input, { selector, host });
             // 動態讀取屬性，讓 required/min/max 的切換立即生效。
             this.engine.addField(selector, [{
@@ -88,11 +89,13 @@ class MyValidator {
             (input.getAttribute('data-msg-' + name.toLowerCase()) || _Valid.messages[name] || _Valid.messages.invalid)
                 .replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)] ?? ''));
         const type = input.getAttribute('type') || '';
-        let value = input.value.replace(/\r/g, '');
+        const editor = _iHtml.isEditor(input);
+        if (editor && _iHtml.uploadError(input)) return _iHtml.uploadError(input);
+        let value = editor ? _iHtml.validationValue(input) : input.value.replace(/\r/g, '');
         if (type === 'number' && (input as HTMLInputElement).validity.badInput) return message('number');
         // 同名選項群組只要任一項勾選即可滿足必填；無 name 時單獨判斷。
         if (type === 'radio' || type === 'checkbox') {
-            const group = Array.from(this.form.querySelectorAll<HTMLInputElement>(`input[type="${type}"]`))
+            const group = this.form.findAll<HTMLInputElement>(`input[type="${type}"]`)
                 .filter(item => item.name && item.name === input.name && !item.disabled);
             value = (group.length ? group.some(item => item.checked) : (input as HTMLInputElement).checked) ? '1' : '';
         }
@@ -118,16 +121,16 @@ class MyValidator {
             catch { return message('pattern'); }
         }
         const equalTo = attr('equalTo');
-        if (equalTo && value !== this.form.querySelector<HTMLInputElement>(equalTo)?.value) return message('equalTo');
+        if (equalTo && value !== this.form.find<HTMLInputElement>(equalTo)?.value) return message('equalTo');
         return '';
     }
 
     /** 依錯誤容器是否有訊息，更新外層 .xi-box 的 error class。 */
     private updateBoxes(): void {
         const boxes = new Set<Element>();
-        this.fields.forEach((_, input) => boxes.add(input.closest('.xi-box') || input));
+        this.fields.forEach((_, input) => boxes.add(input.closest('.xi-box') || _iHtml.getHost(input) || input));
         boxes.forEach(box => box.classList.toggle('error', Array.from(this.fields).some(([input, field]) =>
-            (input.closest('.xi-box') || input) === box && field.host.childElementCount > 0)));
+            (input.closest('.xi-box') || _iHtml.getHost(input) || input) === box && field.host.childElementCount > 0)));
     }
 
     /**
@@ -135,6 +138,7 @@ class MyValidator {
      * 逐一等待所有欄位，讓錯誤一次顯示；實例在等待期間被銷毀時回傳 false。
      */
     async validA(scope: Element = this.form): Promise<boolean> {
+        await _iHtml.waitUploads(scope);
         this.sync();
         let valid = true;
         for (const [input, field] of this.fields) {
@@ -189,7 +193,7 @@ class MyValidator {
         this.observer.disconnect();
         this.engine.destroy();
         this.fields.forEach((field, input) => {
-            (input.closest('.xi-box') || input).classList.remove('error');
+            (input.closest('.xi-box') || _iHtml.getHost(input) || input).classList.remove('error');
             input.removeAttribute('data-jv-key');
             field.host.remove();
         });

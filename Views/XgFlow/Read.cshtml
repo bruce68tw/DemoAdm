@@ -68,7 +68,7 @@
 @* XgFlow.js is an IIFE: load synchronously before the ready callback, including PJAX navigation. *@
 <script nonce="@_Fun2.Nonce" src="~/ext/XgFlow.js?v=@DateTime.Now.Ticks"></script>
 <script nonce="@_Fun2.Nonce">
-    $(function () {
+    _Fun.ready(function () {
         _me.init();
     });
 </script>

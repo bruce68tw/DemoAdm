@@ -10,7 +10,7 @@
  *   eform:
  *   is1to1: default false, true表示1對1, 利用 setIs1to1()設定 
  *   systemError:
- *   dataJson: (只記在edit0)載入資料後(update/view)在CrudE.js自動設定, 個別程式可以自行使用, 例如: DbAdm GenCrud.js
+ *   oldRow: 本編輯區的原始單筆資料。
  *   hasFile
  *   validator: MyValidator (EditMany同), 在 CrudE._initForm() 設定
  *   fidTypes: 在 _edit.initVar() 設定
@@ -30,12 +30,11 @@ class EditOne {
     //global
     _childs: OneMany[];
     kid: string;
-    eform: JQuery;
+    eform: HtmlElmN;
     systemError: string;
 
-    //dataJson -> oldJson
-    //只記在edit0, 在CrudE.js自動設定, 個別程式可以自行使用, 例如: DbAdm GenCrud.js
-    oldJson: Json;
+    // 原始單筆資料，供欄位異動比較使用。
+    oldRow: JsonN;
     validator: MyValidator;
     fnValid: () => boolean | Promise<boolean>;
 
@@ -61,13 +60,13 @@ class EditOne {
         kid ||= _Fun.pkeyFid;
         this.kid = kid;
         eformId = eformId || 'eform';
-        this.eform = $('#' + eformId);
+        this.eform = _Docu.getById(eformId);
         this._is1to1 = false;
-        this.oldJson = null;
+        this.oldRow = null;
 
         this.systemError = '';
-        var error = (this.eform.length != 1) ? 'EditOne.js input eformId is wrong. (' + eformId + ')' :
-            (_Obj.get(kid, this.eform) == null) ? 'EditOne.js input kid is wrong. (' + kid + ')' :
+        var error = (this.eform == null) ? 'EditOne.js input eformId is wrong. (' + eformId + ')' :
+            (_Obj.get(kid, this.eform ?? null) == null) ? 'EditOne.js input kid is wrong. (' + kid + ')' :
             '';
         if (error != '') {
             this.systemError = error;
@@ -86,6 +85,7 @@ class EditOne {
     }
 
     private _resetAndNew(init?: boolean): void {
+        this.oldRow = null;
         _Form.reset(this.eform, init);
         _iText.set(this.kid, '-1', this.eform);
     }
@@ -131,6 +131,7 @@ class EditOne {
     }
 
     reset(init?: boolean): void {
+        this.oldRow = null;
         if (this._is1to1)
             this._resetAndNew(init);
         else
@@ -138,6 +139,7 @@ class EditOne {
     }
 
     resetKey(): void {
+        this.oldRow = null;
         _Input.set(this.kid, '', this.eform);
     }
 

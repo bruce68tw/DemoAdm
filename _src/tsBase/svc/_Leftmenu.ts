@@ -1,68 +1,42 @@
+/** 左側選單使用原生元素與 Bootstrap Collapse。 */
 class _Leftmenu {
-    static menu: JQuery;
+    static menu: HtmlElm[] = [];
 
-    static init() {
-        //set variables
-        _Leftmenu.menu = $('.x-leftmenu');
-        //_Leftmenu.box = _Leftmenu.menu.parent();
-        //_Leftmenu.body = $('#_Body');
-        //_Leftmenu.setBoxWidth(true);
-        //.css('width', _Leftmenu.menu.data('max-width') + 'px');
-
-        //click時, show/hide 下一個 element, 可省去在panel設定id的步驟
-        //for left-menu
-        $('.x-toggle').on('click', function (evt: JQuery.ClickEvent) {
-            evt.preventDefault();
-
-            const me = $(this);
-            me.next().collapse('toggle');
-            const arrow = me.find('.x-arrow');
-            const clsName = 'x-open';
-            if (arrow.hasClass(clsName)) {
-                arrow.removeClass(clsName);
-            } else {
-                arrow.addClass(clsName);
-            }
-        });
+    static init(): void {
+        this.menu = _Obj.findAll('.x-leftmenu');
+        for (const obj of _Obj.findAll('.x-toggle')) {
+            obj.removeEventListener('click', this.onToggle);
+            obj.addEventListener('click', this.onToggle);
+        }
     }
 
-    //開啟功能 by 顯示名稱
-    static clickByName(name:string) {
-        _Leftmenu.menu.find("a").filter(function () {
-            return $(this).text().trim() == name;
-        }).each(function () {
-            // 原生 click 才會傳遞至 MyPjax 的 document 事件監聽器。
-            this.click();
-        });
+    private static onToggle(event: MouseEvent): void {
+        event.preventDefault();
+        const me = event.currentTarget as HtmlElm;
+        const next = me.nextElementSibling;
+        if (next instanceof HTMLElement) bootstrap.Collapse.getOrCreateInstance(next, { toggle: false }).toggle();
+        me.find('.x-arrow')?.classList.toggle('x-open');
     }
 
-    /*
-    //set width for container of left menu
-    static setBoxWidth(isOpen: boolean) {
-        var fid = isOpen ? 'max-width' : 'min-width';
-        //_Leftmenu.box.css('width', _Leftmenu.menu.data(fid) + 'px');
-    }
-    */
-
-    static onToggleMenu() {
-        _Leftmenu.menu.toggleClass('x-close');
+    static clickByName(name: string): void {
+        for (const menu of this.menu)
+            for (const link of menu.findAll<HtmlElm>('a'))
+                if (link.textContent.trim() === name) link.click();
     }
 
-    static getMenuPath(me: JQuery): string {
-        const menuName = me.text().trim();
+    static onToggleMenu(): void {
+        for (const menu of this.menu) menu.classList.toggle('x-close');
+    }
 
-        // 找父層文字
+    static getMenuPath(me: HtmlElm): string {
+        if (!me) return '';
         const parents: string[] = [];
-        me.parents('li').each(function () {
-            const parentLink = $(this).children('.x-toggle');
-            if (parentLink.length) {
-                parents.unshift(parentLink.text().trim()); // 放到前面，形成正確順序
-            }
-        });
-
-        // 組合麵包屑
-        const fullPath = parents.concat(menuName).join(' > ');
-        return fullPath;
+        for (let parent = me.parentElement; parent; parent = parent.parentElement) {
+            if (!parent.matches('li')) continue;
+            const links = Array.from(parent.children).filter(obj => obj.matches('.x-toggle'));
+            if (links.length) parents.unshift(links.map(obj => obj.textContent).join('').trim());
+        }
+        return parents.concat(me.textContent.trim()).join(' > ');
     }
 }
 window._Leftmenu = _Leftmenu;

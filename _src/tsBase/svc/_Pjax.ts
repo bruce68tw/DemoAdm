@@ -2,6 +2,7 @@ class _Pjax {
     private static _onBeforeReplace = (event: Event) => {
         const container = event.target as Element;
         _iDate.destroyWithin(container);
+        _iHtml.destroyWithin(container);
         _Valid.destroyWithin(container);
     };
     /** 使用原生 MyPjax 載入功能畫面。 */
@@ -18,7 +19,7 @@ class _Pjax {
                         .find(item => item.href === url);
                 if (!link) return;
                 _Prog.storePathAndCode(
-                    _Leftmenu.getMenuPath($(link)),
+                    _Leftmenu.getMenuPath(link),
                     _Prog.urlToProgCode(url)
                 );
             },

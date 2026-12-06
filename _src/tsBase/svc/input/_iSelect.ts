@@ -1,134 +1,88 @@
 //下拉式欄位, 欄位型態為 string
 class _iSelect extends _iBase {
-    /*
-    static get(fid: string, box?: JQuery): any {
-        return _iBase.get ? _iBase.get(fid, box) : '';
-    }
-
-    static set(fid: string, value: any, box?: JQuery) {
-        return _iBase.set ? _iBase.set(fid, value, box) : null;
-    }
-    */
 
     //get label text
-    static getLabelO(obj: JQuery): string {
-        // XiSelect 水平／垂直排版的標題，都在 .x-input 前方
-        const label = obj.closest('.x-input')
-            .prev('.x-label, .x-vlabel')
-            .clone();
-
-        // 移除必填星號與提示圖示，只保留欄位名稱
-        label.find('.x-required, .ico-info').remove();
-        return label.text().trim();
+    static getLabelO(obj: HtmlElm): string {
+        const label = obj?.closest('.x-input')?.previousElementSibling;
+        if (!label?.matches('.x-label,.x-vlabel')) return '';
+        const copy = label.cloneNode(true) as HtmlElm;
+        copy.findAll('.x-required,.ico-info').forEach(elm => elm.remove());
+        return copy.textContent.trim();
     }
 
     //#region override
-    static getO(obj: JQuery): string {
-        return (obj.length === 0)
-            ? '' : obj.find('option:selected').val() as string;
+    static getO(obj: HtmlElm): string { return obj instanceof HTMLSelectElement ? obj.selectedOptions[0]?.value ?? '' : ''; }
+
+    static setO(obj: HtmlElm, value: string): HtmlElmN {
+        if (!(obj instanceof HTMLSelectElement)) return null;
+        obj.value = value ?? '';
+        return obj.selectedOptions[0] ?? null;
     }
 
-    static setO(obj: JQuery, value: string): JQuery | null {
-        const filter = 'option[value="' + value + '"]';
-        const item = obj.find(filter);
-        if (item.length > 0) {
-            item.prop('selected', true);
-            return item;
-        } else {
-            //remove selected
-            obj.find('option:selected').prop('selected', false);
-            return null;
-        }
-    }
-
-    static setEditO(obj: JQuery, status: boolean) {
-        obj.prop('disabled', !status);
-    }
+    static setEditO(obj: HtmlElm, status: boolean): void { if (obj instanceof HTMLSelectElement) obj.disabled = !status; }
     //#endregion
 
     //get selected index(base 0)
-    static getIndex(fid: string, box: JQuery): number {
-        return this.getIndexO(_Obj.get(fid, box));
-    }
-    static getIndexO(obj: JQuery): number {
-        return obj.prop('selectedIndex') as number;
-    }
+    static getIndex(fid: string, box: HtmlElm): number { return this.getIndexO(_Obj.get(fid, box)); }
+    static getIndexO(obj: HtmlElm): number { return obj instanceof HTMLSelectElement ? obj.selectedIndex : -1; }
 
     //get options count
-    static getCount(fid: string, box: JQuery): number {
-        return this.getCountO(_Obj.get(fid, box));
-    }
-    static getCountO(obj: JQuery): number {
-        return obj.find('option').length;
-    }
+    static getCount(fid: string, box: HtmlElm): number { return this.getCountO(_Obj.get(fid, box)); }
+    static getCountO(obj: HtmlElm): number { return obj instanceof HTMLSelectElement ? obj.options.length : 0; }
 
     //set by index(base 0)
-    static setIndex(fid: string, idx: number, box: JQuery) {
-        this.setIndexO(_Obj.get(fid, box), idx);
+    static setIndex(fid: string, idx: number, box: HtmlElm): void {
+        for (const obj of _Obj.getAll(fid, box)) this.setIndexO(obj, idx);
     }
-    static setIndexO(obj: JQuery, idx: number) {
-        obj.find('option').eq(idx).prop('selected', true);
+    static setIndexO(obj: HtmlElm, idx: number): void {
+        if (!(obj instanceof HTMLSelectElement)) return;
+        const option = obj.options[idx < 0 ? obj.options.length + idx : idx];
+        if (option) option.selected = true;
     }
 
     //傳回選取的欄位的文字
-    static getText(fid: string, box: JQuery): string {
-        const obj = _Obj.get(fid, box);
-        return this.getTextO(obj);
-    }
-    static getTextO(obj: JQuery): string {
-        return obj.find('option:selected').text();
+    static getText(fid: string, box: HtmlElm): string { return this.getTextO(_Obj.get(fid, box)); }
+    static getTextO(obj: HtmlElm): string {
+        return obj instanceof HTMLSelectElement ? Array.from(obj.selectedOptions).map(option => option.textContent).join('') : '';
     }
 
     //傳回data屬性(name)值
-    static getData(fid: string, name: string, box: JQuery): any {
-        return _Obj.get(fid, box).find('option:selected').data(name);
-    }
-    static getDataO(obj: JQuery, name: string): any {
-        return obj.find('option:selected').data(name);
+    static getData(fid: string, name: string, box: HtmlElm): any { return this.getDataO(_Obj.get(fid, box), name); }
+    static getDataO(obj: HtmlElm, name: string): any {
+        // 保留既有 jQuery data 快取及型別解析語意。
+        return obj instanceof HTMLSelectElement ? $(obj.selectedOptions[0]).data(name) : undefined;
     }
 
     //重新設定option內容
     //items: 來源array, 欄位為:Id,Str
-    static setItems(fid: string, items: IdStrDto[], box: JQuery) {
-        const obj = _Obj.get(fid, box);
-        this.setItemsO(obj, items);
+    static setItems(fid: string, items: IdStrDto[], box: HtmlElm): void {
+        for (const obj of _Obj.getAll(fid, box)) this.setItemsO(obj, items);
     }
     //by object
-    static setItemsO(obj: JQuery, items?: IdStrDto[]) {
-        obj.find('option').remove();
-        if (items === null) return;
-
-        for (let i = 0; i < items.length; i++) {
-            obj.append($('<option></option>').attr('value', items[i].Id).text(items[i].Str));
-        }
+    static setItemsO(obj: HtmlElm, items?: IdStrDto[]): void {
+        if (!(obj instanceof HTMLSelectElement)) return;
+        obj.replaceChildren(...(items ?? []).map(item => new Option(item.Str, item.Id)));
     }
 
     //get all options
     //getIdStrExts -> getExts
-    static getExts(fid: string, box: JQuery): IdStrExtDto[] {
-        const rows: IdStrExtDto[] = [];
-        _Obj.get(fid, box).find('option').each(function (idx: number) {
-            const me = $(this);
-            rows[idx] = {
-                Id: me.val() as string,
-                Str: me.text(),
-                Ext: me.data('ext'),
-            };
-        });
-        return rows;
+    static getExts(fid: string, box: HtmlElm): IdStrExtDto[] {
+        const obj = _Obj.get(fid, box);
+        return obj instanceof HTMLSelectElement ? Array.from(obj.options).map(option => ({
+            Id: option.value, Str: option.textContent, Ext: $(option).data('ext')
+        })) : [];
     }
 
     //重新設定option內容, 欄位為:Id,Str,Ext
     //setItems2 -> setExts
-    static setExts(fid: string, items: IdStrExtDto[], box: JQuery) {
-        const filter = '#' + fid;
-        const obj = box ? box.find(filter) : $(filter);
-        obj.find('option').remove();
-        if (items == null) return;
-        for (let i = 0; i < items.length; i++) {
-            obj.append(_Str.format("<option data-ext='{0}' value='{1}'>{2}</option>",
-                items[i].Ext, items[i].Id, items[i].Str));
-        }
+    static setExts(fid: string, items: IdStrExtDto[], box: HtmlElm): void {
+        const obj = _Obj.getById(fid, box ?? document);
+        if (!(obj instanceof HTMLSelectElement)) return;
+        obj.replaceChildren(...(items ?? []).map(item => {
+            const option = new Option(item.Str, item.Id);
+            option.dataset.ext = String(item.Ext ?? '');
+            return option;
+        }));
     }
 
     /**
@@ -138,7 +92,7 @@ class _iSelect extends _iBase {
      * @param box container
      * @returns
      */
-    static valuesToJson(json: Json, fids: string[], box: JQuery): Json {
+    static valuesToJson(json: Json, fids: string[], box: HtmlElm): Json {
         for (let i = 0; i < fids.length; i++) {
             json[fids[i]] = this.get(fids[i], box);
         }
@@ -154,27 +108,15 @@ class _iSelect extends _iBase {
      * @param allItem
      * @param addEmptyStr
      */
-    static filterByExt(fid: string, value: string, rows: IdStrExtDto[], box: JQuery,
-        allItem?: boolean, addEmptyStr?: string) {
-        if (allItem == null) allItem = false;
-
+    static filterByExt(fid: string, value: string, rows: IdStrExtDto[], box: HtmlElm,
+        allItem = false, addEmptyStr?: string): void {
         const obj = _Obj.get(fid, box);
-        obj.empty();
-
-        if (addEmptyStr !== '')
-            obj.append(_Str.format('<option value="">{0}</option>', addEmptyStr));
-
-        const len = rows.length;
-        for (let i = 0; i < len; i++) {
-            const row = rows[i];
-            if ((allItem === true && row.Ext === '') || row.Ext == value) {
-                obj.append(_Str.format('<option value="{0}">{1}</option>', row.Id, row.Str));
-            }
-        }
-
-        //選取第0筆
-        if (len > 0)
-            this.setIndexO(obj, 0);
+        if (!(obj instanceof HTMLSelectElement)) return;
+        const options = rows.filter(row => (allItem && row.Ext === '') || row.Ext == value)
+            .map(row => new Option(row.Str, row.Id));
+        if (addEmptyStr !== '') options.unshift(new Option(addEmptyStr ?? '', ''));
+        obj.replaceChildren(...options);
+        if (options.length) obj.selectedIndex = 0;
     }
 
     /**

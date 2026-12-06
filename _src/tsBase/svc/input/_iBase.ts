@@ -1,64 +1,40 @@
-//��J��쪺��, �w�]���ȫ��A�� string, �l�N���ݭn�૬�O
+/** 欄位共用操作；容器使用 ParentNode，欄位使用單一 HTML 元素。 */
 class _iBase {
-    /**
-     * get value by fid
-     * param fid {string}
-     * param box {object}
-     * return {string}
-     */
-    static get(fid: string, box: JQuery): string {
+    /** 僅表單控制項具有 value；不把一般 HTMLElement 強制視為輸入欄位。 */
+    static input(obj: HtmlElm): InputElm | null {
+        return obj instanceof HTMLInputElement || obj instanceof HTMLSelectElement ||
+            obj instanceof HTMLTextAreaElement ? obj : null;
+    }
+
+    static get(fid: string, box: HtmlElm): string {
         return this.getO(_Obj.get(fid, box));
     }
 
-    //get value by object
-    static getO(obj: JQuery): string {
-        return (obj == null) ? '' : obj.val() as string;
+    static getO(obj: HtmlElm): string {
+        return this.input(obj)?.value ?? '';
     }
 
-    /*
-    //??get value by id(#id)
-    static getD(id: string, box: JQuery): string {
-        return this.getO(_Obj.getById(id, box));
+    static set(fid: string, value: string, box: HtmlElm): void {
+        for (const obj of _Obj.getAll(fid, box)) this.setO(obj, value);
     }
 
-    //get value by filter
-    static getF(ft: string, box: JQuery): string {
-        return this.getO(_Obj.getByFt(ft, box));
-    }
-    */
-
-    //set value, set -> setF -> setO
-    static set(fid: string, value: string, box: JQuery) {
-        this.setO(_Obj.get(fid, box), value);
+    static setO(obj: HtmlElm, value: string): void {
+        const input = this.input(obj);
+        if (input) input.value = value ?? '';
     }
 
-    static setO(obj: JQuery, value: string) {
-        obj.val(value);
+    static getBorder(obj: HtmlElm): HtmlElmN {
+        return obj ?? null;
     }
 
-    /*
-    static setD(id: string, value: string, box: JQuery) {
-        this.setO(_Obj.getById(id, box), value);
+    static setEdit(fid: string, status: boolean, box: HtmlElm): void {
+        for (const obj of _Obj.getAll(fid, box)) this.setEditO(obj, status);
     }
 
-    static setF(ft: string, value: string, box: JQuery) {
-        this.setO(_Obj.getByFt(ft, box), value);
-    }
-    */
-
-    //?? get input border for show red border
-    //default return this, drive class could rewrite.
-    static getBorder(obj: JQuery): JQuery {
-        return obj;
-    }
-
-    //set edit status
-    static setEdit(fid: string, status: boolean, box: JQuery) {
-        this.setEditO(_Obj.get(fid, box), status);
-    }
-
-    static setEditO(obj: JQuery, status: boolean) {
-        obj.prop('readonly', !status);
+    static setEditO(obj: HtmlElm, status: boolean): void {
+        const input = this.input(obj);
+        if (input instanceof HTMLSelectElement) input.disabled = !status;
+        else if (input) input.readOnly = !status;
     }
 }
 window._iBase = _iBase;

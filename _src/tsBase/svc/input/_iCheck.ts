@@ -24,23 +24,23 @@ class _iCheck extends _iBase {
     /**
      * (override)get data-value, not checked status !!, return '0' if unchecked.
      */
-    static getO(obj: JQuery): string {
-        return obj.is(':checked') ? (obj.data('value') as string) : '0';
+    static getO(obj: HtmlElm): string {
+        return obj instanceof HTMLInputElement && obj.checked ? obj.dataset.value ?? '' : '0';
     }
 
     /**
      * (override)set checked or not
      */
-    static setO(obj: JQuery, value: StrNumB) {
-        const status:boolean = !(value == null || value == '0' || value == 'False' || value === false);
-        obj.prop('checked', status);
+    static setO(obj: HtmlElm, value: StrNumB) {
+        const status:boolean = !(value == null || value === '' || value == '0' || value == 'False' || value === false);
+        if (obj instanceof HTMLInputElement) obj.checked = status;
     }
 
     /**
      * (override) set status by object(s)
      */
-    static setEditO(obj: JQuery, status: boolean): void {
-        obj.prop('disabled', !status);
+    static setEditO(obj: HtmlElm, status: boolean): void {
+        if (obj instanceof HTMLInputElement) obj.disabled = !status;
     }
 
     /**
@@ -48,7 +48,7 @@ class _iCheck extends _iBase {
      * get checked status by fid
      * return {bool}
      */
-    static isChecked(fid: string, box: JQuery): boolean {
+    static isChecked(fid: string, box: HtmlElm): boolean {
         return _iCheck.isCheckedO(_Obj.get(fid, box));
     }
 
@@ -57,8 +57,8 @@ class _iCheck extends _iBase {
      * get checked status by object
      * return {bool}
      */
-    static isCheckedO(obj: JQuery): boolean {
-        return obj.is(':checked');
+    static isCheckedO(obj: HtmlElm): boolean {
+        return obj instanceof HTMLInputElement && obj.checked;
     }
 
     /**
@@ -68,15 +68,8 @@ class _iCheck extends _iBase {
      * fid {string} (optional '_check0') data-fid value
      * return {string array} checked value list
      */
-    static getCheck0Values(box: JQuery): string[] {
-        const ary: string[] = [];
-        const item = _Obj.getByFt(_iCheck.ftCheckeds, box);
-        if (_Obj.notEmpty(item)) {
-            item.each(function (idx: number) {
-                ary[idx] = $(this).data('value') as string;
-            });
-        }
-        return ary;
+    static getCheck0Values(box: HtmlElm): string[] {
+        return box.findAll<HtmlElm>(this.ftCheckeds).map(obj => obj.dataset.value ?? '');
     }
 
     /**
@@ -85,15 +78,9 @@ class _iCheck extends _iBase {
      * preFid {string} fid前面字元
      * return {string[]} checked value list
      */
-    static getCheckedValues(box: JQuery, preFid: string): string[] {
-        const ary: string[] = [];
-        const item = _Obj.getByFt(`[data-fid^='${preFid}']:checked`, box);
-        if (_Obj.notEmpty(item)) {
-            item.each(function (idx: number) {
-                ary[idx] = $(this).data('value') as string;
-            });
-        }
-        return ary;
+    static getCheckedValues(box: HtmlElm, preFid: string): string[] {
+        return box.findAll<HtmlElm>('[data-fid]:checked')
+            .filter(obj => obj.dataset.fid.startsWith(preFid)).map(obj => obj.dataset.value ?? '');
     }
 
     /**
@@ -103,8 +90,8 @@ class _iCheck extends _iBase {
      * fid {string} (optional '_check0') data-fid value
      * return {string array}
      */ 
-    static checkAll(form: JQuery, status: boolean): void {
-        _iCheck.setO(form.find(_iCheck.ftCheck0), status);
+    static checkAll(form: ParentNode, status: boolean): void {
+        for (const obj of _Obj.findAll(this.ftCheck0, form)) this.setO(obj, status);
     }
 }
 window._iCheck = _iCheck;

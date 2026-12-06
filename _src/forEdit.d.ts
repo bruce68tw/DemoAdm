@@ -28,10 +28,12 @@ declare module '@svgdotjs/svg.js' {
 }
 
 declare global {
+    const Quill: typeof import('quill').default;
     const DataTable: typeof DataTableType;
     const JustValidate: typeof JustValidateType;
     const Datepicker: typeof VanillaDatepickerType;
     const MyPjax: Window['MyPjax'];
+
     //#region 自定型別
     type StrN = string | null;
     type StrNum = string | number;
@@ -43,8 +45,9 @@ declare global {
     type Json = { [key: string]: any };     //key為字串, value為任意值
     type JsonN = Json | null;
     type JQueryN = JQuery | null;
-    type Elm = HTMLElement;
-    type ElmN = HTMLElement | null;
+    type HtmlElm = HTMLElement;
+    type HtmlElmN = HTMLElement | null;
+    type InputElm = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
     type FnN = Function | null;
     type FnVoidN = ((result: any) => void) | null;
     type OneMany = EditOne | EditMany;
@@ -76,6 +79,7 @@ declare global {
     interface Window {
         MyValidator: typeof MyValidator;
         MyPjax: MyPjaxApi;
+
         //#region tsBase type
         EditModeEstr: typeof EditModeEstr;
         FunEstr: typeof FunEstr;
@@ -104,6 +108,7 @@ declare global {
         _Chart: typeof _Chart;
         _Code: typeof _Code;
         _Date: typeof _Date;
+        _Docu: typeof _Docu;
         _Dom: typeof _Dom;
         _Edit: typeof _Edit;
         _Error: typeof _Error;

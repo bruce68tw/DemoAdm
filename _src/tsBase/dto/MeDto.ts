@@ -3,13 +3,13 @@ class MeDto {
     hasRead?: boolean;  //只能正向取值判斷
     hasEdit?: boolean;  //只能正向取值判斷
     crudR?: CrudR;
-    divRead?: JQuery;
-    rform?: JQuery;
-    rform2?: JQuery;
+    divRead?: HtmlElmN;
+    rform?: HtmlElmN;
+    rform2?: HtmlElmN;
     crudE?: CrudE;
-    divEdit?: JQuery;
+    divEdit?: HtmlElmN;
     edit0?: EditOne;
-    eform0?: JQuery; 
+    eform0?: HtmlElmN;
     fnWhenFind?: () => boolean;
     fnAfterFind?: (result: any) => void;
     fnAfterSwap?: (toRead: boolean) => void;

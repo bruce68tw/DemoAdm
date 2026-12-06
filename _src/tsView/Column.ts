@@ -1,6 +1,4 @@
-﻿$(function () {
-    _me.init();
-});
+﻿_Fun.ready(() => _me.init());
 
 _me = {
     init() {

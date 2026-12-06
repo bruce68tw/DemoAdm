@@ -23,16 +23,18 @@ class EditMany {
     private _sortFid: string;
     private _rowTpl = '';
     private _rowFilter: string;
-    private _rowsBox: JQuery;
+    private _rowsBox: HtmlElmN = null;
     private _deletedRows: StrNum[] = [];
     private _newIndex = 0;
 
     //global
     _childs: EditMany[];
     kid: string;
-    eform: JQuery;
+    eform: HtmlElmN = null;
     //dataJson: Json; //主要用於EditOne存原始資料, GenCrud屬特殊情形mTable會使用 
     systemError = '';
+    // 原始明細列，依主鍵定位，與 DOM 及載入參數各自獨立。
+    oldRows: Json[] = [];
     validator: MyValidator;
     fnReset: () => void;
     fnLoadRows: (rows: Json[]) => void;
@@ -73,22 +75,22 @@ class EditMany {
         this._hasRowFilter = _Str.notEmpty(rowFilter);
 
         if (this._hasRowTpl) {
-            this._rowTpl = $('#' + rowTplId).html();
+            this._rowTpl = (_Docu.getById(rowTplId)?.html() ?? '');
             var rowObj = $(this._rowTpl);
 
-            if (_Obj.get(kid, rowObj) == null) {
+            if (_Obj.get(kid, rowObj?.[0] ?? null) == null) {
                 this.systemError = `EditMany.js input kid is wrong (${kid})`;
                 alert(this.systemError);
             }
 
-            _Edit.initVars(this, rowObj);
+            _Edit.initVars(this, rowObj[0]);
         }
 
         this._hasEform = _Str.notEmpty(rowsBoxId);
         if (this._hasEform) {
-            this._rowsBox = $('#' + rowsBoxId);
-            this.eform = this._rowsBox.closest('form');
-            if (this._rowsBox.length == 0) {
+            this._rowsBox = _Docu.getById(rowsBoxId);
+            this.eform = this._rowsBox?.closest('form') ?? null;
+            if (this._rowsBox == null) {
                 this.systemError = `EditMany.js rowsBoxId is wrong (${rowsBoxId})`;
                 alert(this.systemError);
             }
@@ -103,7 +105,7 @@ class EditMany {
 
         for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
-            var item = _Obj.get(row.fid, this.idToRowBox(row.id));
+            var item = $((this.idToRowBox(row.id))?.toArray().flatMap(root => _Obj.getAll(row.fid, root)) ?? []);
             if (item?.[0]) this.validator.showError(item[0], row.msg);
         }
     }
@@ -118,11 +120,12 @@ class EditMany {
         this._modeData = fids;
     }
 
-    private _isNewBox(box: JQuery): boolean {
+    private _isNewBox(box: HtmlElm): boolean {
         return _Edit.isNewBox(box, this.kid);
     }
 
     reset(rowsBox?: JQuery, forNew?: boolean) {
+        this.oldRows = [];
         if (forNew == null) forNew = false;
 
         rowsBox = this._getRowsBox(rowsBox);
@@ -132,7 +135,10 @@ class EditMany {
         } else if (this._mode == EditModeEstr.UR) {
             this._urmReset();
         } else if (this._hasEform) {
-            if (rowsBox[0]) _iDate.destroyWithin(rowsBox[0]);
+            if (rowsBox[0]) {
+                _iDate.destroyWithin(rowsBox[0]);
+                _iHtml.destroyWithin(rowsBox[0]);
+            }
             rowsBox.empty();
             this._resetVar();
         }
@@ -156,8 +162,8 @@ class EditMany {
         var fids = this._modeData;
         for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
-            var obj = this._rowsBox.find(_Input.fidFilter(row[fids[1]]));
-            _iCheck.setO(obj, 1);
+            var obj = $(this._rowsBox).find(_Input.fidFilter(row[fids[1]]));
+            obj.each((_, element) => _iCheck.setO(element, 1));
             obj.data('key', row[fids[0]]);
         }
     }
@@ -170,19 +176,19 @@ class EditMany {
         var newIdx = 0;
         var fids = this._modeData;
         this._resetDeletes();
-        this._rowsBox.find(':checkbox').each(function () {
+        $(this._rowsBox).find(':checkbox').each(function () {
             var obj = $(this);
             var key = obj.data('key');
             if (_Str.isEmpty(key)) {
-                if (_iCheck.isCheckedO(obj)) {
+                if (_iCheck.isCheckedO(obj[0])) {
                     var row: Json = {};
                     row[fids[0]] = --newIdx;
-                    row[fids[1]] = _iCheck.getO(obj);
+                    row[fids[1]] = _iCheck.getO(obj[0]);
                     me.rowSetFkey(row, upKey);
                     rows[rows.length] = row;
                 }
             } else {
-                if (!_iCheck.isCheckedO(obj)) {
+                if (!_iCheck.isCheckedO(obj[0])) {
                     me.deleteRow(key);
                 }
             }
@@ -197,12 +203,13 @@ class EditMany {
     private _urmReset() {
         this._resetVar();
 
-        var objs = this._rowsBox.find(':checkbox');
-        _iCheck.setO(objs, 0);
+        var objs = $(this._rowsBox).find(':checkbox');
+        objs.each((_, element) => _iCheck.setO(element, 0));
         objs.data('key', '');
     }
 
     loadRowsBySys(rows: Json[]) {
+        this.oldRows = structuredClone(rows ?? []);
         if (this.fnLoadRows) {
             this.fnLoadRows(rows);
         } else if (this._mode == EditModeEstr.UR) {
@@ -213,24 +220,27 @@ class EditMany {
     }
 
     loadRowByBox(rowBox: JQuery, row: Json, index: number) {
-        row.Index = index;
-        var tr = $(Mustache.render(this._rowTpl, row));
+        // 個別載入或追加時，同步保存原始列；主鍵允許數字與字串互相比對。
+        const oldRow = _Json.filterRows(this.oldRows, this.kid, row[this.kid])?.[0];
+        const copy = structuredClone(row);
+        if (oldRow) this.oldRows[this.oldRows.indexOf(oldRow)] = copy;
+        else this.oldRows.push(copy);
+        var tr = $(Mustache.render(this._rowTpl, { ...row, Index: index }));
 
         var fid: string;
-        for (var i = 0; i < this.fidTypeLen; i = i + 2) {
-            fid = this.fidTypes[i];
-            _Edit.setOld(_Obj.get(fid, tr), row[fid]);
-        }
 
         for (var i = 0; i < this.fidRadios.length; i++) {
             fid = this.fidRadios[i];
             tr.find(`[name='${fid}']`).attr('name', `${fid}_${index}`);
         }
 
-        _iDate.init(tr);
+        _iDate.init(tr[0]);
 
-        _Form.loadRow(tr, row);
+        _Form.loadRow(tr[0], Object.fromEntries(
+            Object.entries(row).map(([fid, value]) => [fid, value ?? ''])
+        ));
 
+        _iHtml.initWithin(tr[0]);
         tr.appendTo(rowBox);
     }
 
@@ -239,8 +249,9 @@ class EditMany {
             return;
 
         rowsBox = this._getRowsBox(rowsBox);
-        if (_Var.isEmpty(reset) || reset)
+        if (_Var.isEmpty(reset) || reset) {
             this.reset(rowsBox);
+        }
 
         var rowLen = (rows == null) ? 0 : rows.length;
         if (rowLen == 0)
@@ -253,11 +264,11 @@ class EditMany {
 
     async validA(): Promise<boolean> {
         return this.fnValid ? await this.fnValid() :
-            this._hasEform ? await this.validator.validA(this._rowsBox[0]) : true;
+            this._hasEform ? await this.validator.validA(this._rowsBox) : true;
     }
 
     getKey(rowBox: JQuery): StrNum {
-        return _Input.get(this.kid, rowBox);
+        return _Input.get(this.kid, rowBox[0]);
     }
 
     private _checkRowFilter(): boolean {
@@ -276,7 +287,7 @@ class EditMany {
         return false;
     }
 
-    private _elmToRowBox(elm: Elm | JQuery): JQuery | null {
+    private _elmToRowBox(elm: HtmlElm | JQuery): JQuery | null {
         return this._checkRowFilter()
             ? $(elm).closest(this._rowFilter)
             : null;
@@ -284,7 +295,7 @@ class EditMany {
 
     idToRowBox(id: StrNum): JQuery {
         var filter = _Input.fidFilter(this.kid) + `[value='${id}']`;
-        return this.eform.find(filter).closest(this._rowFilter);
+        return $(this.eform).find(filter).closest(this._rowFilter);
     }
 
     getUpdJsonBySys(upKey: StrNum): Json {
@@ -293,7 +304,7 @@ class EditMany {
         else if (this._mode == EditModeEstr.UR)
             return this._urmGetUpdJson(upKey);
         else
-            return this.getUpdJsonByRsb(upKey, this._rowsBox);
+            return this.getUpdJsonByRsb(upKey, $(this._rowsBox));
     }
 
     getUpdJsonByRsb(upKey: StrNum, rowsBox?: JQuery): Json {
@@ -303,7 +314,7 @@ class EditMany {
         return json;
     }
 
-    getUpdRow(box: JQuery): Json {
+    getUpdRow(box: HtmlElm): Json {
         return _Edit.getUpdRow(this, box);
     }
 
@@ -311,7 +322,7 @@ class EditMany {
         if (!this._checkRowFilter()) return null;
 
         rowsBox = this._getRowsBox(rowsBox);
-        if (_Obj.isEmpty(rowsBox)) return null;
+        if (!(rowsBox?.length)) return null;
 
         this.setSort(rowsBox);
 
@@ -319,9 +330,9 @@ class EditMany {
         var me = this;
         rowsBox.find(me._rowFilter).each(function (idx: number) {
             var box = $(this);
-            var key = _Input.get(me.kid, box);
-            if (me._isNewBox(box)) {
-                var row2 = _Form.toRow(box);
+            var key = _Input.get(me.kid, box[0]);
+            if (me._isNewBox(box[0])) {
+                var row2 = _Form.toRow(box[0]);
                 row2[_Edit.DataFkeyFid] = upKey;
                 rows.push(row2);
                 return;
@@ -329,16 +340,18 @@ class EditMany {
 
             var diffRow: Json = {};
             var diff = false;
-            var fid: string, ftype: string, value: StrNum, obj: JQuery;
+            const oldRow = _Edit.getOldRow(me, key);
+            const currentRow = _Form.toRow(box[0]);
+            var fid: string, ftype: string, value: StrNum, obj: HtmlElm;
             for (var j = 0; j < me.fidTypes.length; j = j + 2) {
                 fid = me.fidTypes[j];
-                obj = _Obj.get(fid, box);
-                if (obj.hasClass('xi-unsave'))
+                obj = _Obj.get(fid, box[0]);
+                if (obj?.classList.contains('xi-unsave'))
                     continue;
 
                 ftype = me.fidTypes[j + 1];
-                value = _Input.getO(obj, box, ftype);
-                if (value != _Edit.getOld(obj)) {
+                value = currentRow[fid];
+                if (!_Edit.sameValue(currentRow, oldRow, fid, ftype)) {
                     diffRow[fid] = value;
                     diff = true;
                 }
@@ -365,7 +378,7 @@ class EditMany {
         row = row || {};
         rowsBox = this._getRowsBox(rowsBox);
         var obj = this._renderRow(row, rowsBox);
-        newId = this.setNewIdByBox(obj!, newId);
+        newId = this.setNewIdByBox(obj![0], newId);
         row[this.kid] = newId;
         return row;
     }
@@ -373,7 +386,7 @@ class EditMany {
     onDeleteRow() {
         var box = this._elmToRowBox(_Fun.getMe());
         if (box) {
-            this.deleteRow(_iText.get(this.kid, box), box);
+            this.deleteRow(_iText.get(this.kid, box[0]), box);
         }
     }
 
@@ -391,17 +404,18 @@ class EditMany {
         if (!found)
             deletes[rowLen] = key;
 
-        if (_Obj.notEmpty(rowBox)) {
+        if (!!(rowBox?.length)) {
             _iDate.destroyWithin(rowBox![0]);
+            _iHtml.destroyWithin(rowBox![0]);
             rowBox!.remove();
         }
     }
 
     deleteAll() {
         var me = this;
-        this._rowsBox.find(this._rowFilter).each(function () {
+        $(this._rowsBox).find(this._rowFilter).each(function () {
             var box = $(this);
-            var key = _Input.get(me.kid, box);
+            var key = _Input.get(me.kid, box[0]);
             me.deleteRow(key, box);
         });
     }
@@ -421,9 +435,10 @@ class EditMany {
 
         rowsBox = this._getRowsBox(rowsBox);
         var obj = $(Mustache.render(this._rowTpl, row));
-        _Form.loadRow(obj, row);
+        _Form.loadRow(obj[0], row);
         obj.appendTo(rowsBox);
-        _iDate.init(obj);
+        _iDate.init(obj[0]);
+        _iHtml.initWithin(obj[0]);
         return obj;
     }
 
@@ -440,7 +455,7 @@ class EditMany {
             for (var i = 0; i < me.fileLen; i++) {
                 var fid = me.fileFids[i];
                 var serverFid = _Edit.getFileSid(levelStr, fid);
-                if (_iFile.dataAddFile(data, fid, serverFid, tr)) {
+                if (_iFile.dataAddFile(data, fid, serverFid, tr[0])) {
                     fileIdx[fid] = (fileIdx[fid] == null) ? 0 : fileIdx[fid] + 1;
                     fileJson[serverFid + fileIdx[fid]] = me.getKey(tr);
                 }
@@ -465,13 +480,15 @@ class EditMany {
     }
 
     rowsToNew() {
-        if (this._rowsBox == null || this._rowsBox.length == 0) return;
+        this.oldRows = [];
+        this._resetDeletes();
+        if (this._rowsBox == null) return;
 
         var me = this;
         me._newIndex = 0;
-        me._rowsBox.find(me._rowFilter).each(function () {
+        $(me._rowsBox).find(me._rowFilter).each(function () {
             me._newIndex--;
-            _iText.set(me.kid, me._newIndex.toString(), $(this));
+            _iText.set(me.kid, me._newIndex.toString(), this);
         });
     }
 
@@ -479,14 +496,10 @@ class EditMany {
         this._newIndex = Math.abs(index) * -1;
     }
 
-    setNewIdByBox(box: JQuery, newId?: number): number {
-        if (newId == null) {
-            this._newIndex--;
-            newId = this._newIndex;
-        }
-
-        var box2 = _Obj.get(this.kid, box).closest(this._rowFilter);
-        _iText.set(this.kid, newId.toString(), box2);
+    setNewIdByBox(box: HtmlElm, newId?: number): number {
+        if (newId == null) newId = --this._newIndex;
+        const row = _Obj.get(this.kid, box)?.closest<HtmlElm>(this._rowFilter);
+        if (row) _iText.set(this.kid, newId.toString(), row);
         return newId;
     }
 
@@ -498,12 +511,13 @@ class EditMany {
         var me = this;
         rowsBox = this._getRowsBox(rowsBox);
         rowsBox.find(_Input.fidFilter(sortFid!)).each(function (idx: number) {
-            _iText.set(sortFid!, idx.toString(), $(this).closest(me._rowFilter));
+            _iText.set(sortFid!, idx.toString(), ($(this).closest(me._rowFilter)).get(0));
         });
     }
 
+    /** 原生容器在舊的明細集合介面邊界轉換，保留自訂 rowsBox 的相容性。 */
     private _getRowsBox(rowsBox?: JQuery): JQuery {
-        return rowsBox || this._rowsBox;
+        return rowsBox || $(this._rowsBox);
     }
 }
 window.EditMany = EditMany;

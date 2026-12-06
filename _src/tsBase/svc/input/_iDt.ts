@@ -1,15 +1,12 @@
-//datetimeÄæ¦ì, Äæ¦ì­È«¬ºA¬° string
+//datetimeï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½È«ï¿½ï¿½Aï¿½ï¿½ string
 class _iDt extends _iBase {
     //constant
     //BoxFilter: '.date',
 
     //=== get/set start ===
-    static getO(obj: JQuery): string {        
-        //var date = _Date.uiToMmDate(_iDate.getO(_iDt._boxGetDate(obj)));
-        const date = _iDate.getO(_iDt._boxGetDate(obj));
-        return _Str.isEmpty(date)
-            ? ''
-            : `${date} ${_iSelect.getO(_iDt._boxGetHour(obj))}:${_iSelect.getO(_iDt._boxGetMin(obj))}`;
+    static getO(obj: HtmlElm): string {
+        const date = _iDate.getO(this._boxGetDate(obj));
+        return date ? date + ' ' + _iSelect.getO(this._boxGetHour(obj)) + ':' + _iSelect.getO(this._boxGetMin(obj)) : '';
     }
 
     /**
@@ -17,29 +14,18 @@ class _iDt extends _iBase {
      * param obj {object} datetime box object
      * param value {string} _Fun.MmDtFmt
      */
-    static setO(obj: JQuery, value?: string): void {
-        let date: string;
-        let hour: number;
-        let min: number;        
-        if (_Str.isEmpty(value)) {
-            date = '';
-            hour = 0;
-            min = 0;
-        } else {
-            date = value!; //_iDate will set
-            hour = parseInt(_Str.getMid(value, ' ', ':'), 10);
-            min = parseInt(_Str.getMid(value, ':', ':'), 10);
-        }
-        
-        _iDate.setO(_iDt._boxGetDate(obj), date);
-        _iSelect.setO(_iDt._boxGetHour(obj), hour.toString());
-        _iSelect.setO(_iDt._boxGetMin(obj), min.toString());
+    static setO(obj: HtmlElm, value?: string): void {
+        const hour = value ? parseInt(_Str.getMid(value, ' ', ':'), 10) : 0;
+        const min = value ? parseInt(_Str.getMid(value, ':', ':'), 10) : 0;
+        _iDate.setO(this._boxGetDate(obj), value ?? '');
+        _iSelect.setO(this._boxGetHour(obj), String(hour));
+        _iSelect.setO(this._boxGetMin(obj), String(min));
     }
 
-    static setEditO(obj: JQuery, status: boolean): void {
-        _iDate.setEditO(_iDt._boxGetDate(obj), status);
-        _iSelect.setEditO(_iDt._boxGetHour(obj), status);
-        _iSelect.setEditO(_iDt._boxGetMin(obj), status);
+    static setEditO(obj: HtmlElm, status: boolean): void {
+        _iDate.setEditO(this._boxGetDate(obj), status);
+        _iSelect.setEditO(this._boxGetHour(obj), status);
+        _iSelect.setEditO(this._boxGetMin(obj), status);
     }
 
     //=== private function below ===
@@ -48,26 +34,23 @@ class _iDt extends _iBase {
      * param box {object} datetime box
      * return {object}
      */
-    private static _boxGetDate(box: JQuery): JQuery {
-        return box.find('input:first');
-    }
+    private static _boxGetDate(box: HtmlElm): HtmlElmN { return box.find<HtmlElm>('input'); }
 
     /**
      * get hour object
      * param box {object} datetime box
      * return {object}
      */
-    private static _boxGetHour(box: JQuery): JQuery {
-        return box.find('select:first');
-    }
+    private static _boxGetHour(box: HtmlElm): HtmlElmN { return box.find<HtmlElm>('select'); }
 
     /**
      * get minute object
      * param box {object} datetime box
      * return {object}
      */
-    private static _boxGetMin(box: JQuery): JQuery {
-        return box.find('select:last');
+    private static _boxGetMin(box: HtmlElm): HtmlElmN {
+        const selects = box.findAll<HtmlElm>('select');
+        return selects[selects.length - 1] ?? null;
     }
 }
 window._iDt = _iDt;

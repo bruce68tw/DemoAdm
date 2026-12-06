@@ -1,0 +1,9 @@
+/** Quill 與原資料欄位分離，保留既有表單驗證及版面。 */
+[data-type="html"][hidden] { display: none !important; }
+.xd-quill { width: 100%; min-width: 0; }
+.xd-quill .ql-toolbar { background: #eee; }
+.xd-quill .ql-container { font: inherit; }
+.xd-quill .ql-editor { min-height: inherit; }
+.xd-quill.xi-read .ql-editor { background: #eee; }
+.xd-quill.xi-read .ql-toolbar { pointer-events: none; opacity: .65; }
+.xd-quill.error .ql-container, .xi-box.error .xd-quill .ql-container { border-color: red; }

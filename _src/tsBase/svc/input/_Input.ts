@@ -6,18 +6,18 @@ class _Input {
     }
 
     //get input value
-    static get(fid: string, box: JQuery): string {
+    static get(fid: string, box: HtmlElm): string {
         return _Input.getO(_Obj.get(fid, box), box);
     }
 
     /**
      * get input value by object
      * param obj {object}
-     * param box {JQuery} (optional) for radio !!
+     * param box {ParentNode} (optional) for radio !!
      * param type {string} (optional) data-type
      * return input value
      */ 
-    static getO(obj: JQuery, box?: JQuery, type?: string): string {
+    static getO(obj: HtmlElm, box?: ParentNode, type?: string): string {
         type = type || _Input.getType(obj);
         switch (type) {
             case InputTypeEstr.Text:
@@ -44,12 +44,12 @@ class _Input {
                 return _iLink.getO(obj);
             default:
                 //text, textarea
-                return obj?.val?.() as string;
+                return _iBase.getO(obj);
         }
     }
 
-    static set(fid: string, value: string, box: JQuery) {
-        _Input.setO(_Obj.get(fid, box), value, box);
+    static set(fid: string, value: string, box: HtmlElm) {
+        for (const obj of _Obj.getAll(fid, box)) _Input.setO(obj, value, box);
     }
 
     /**
@@ -59,7 +59,7 @@ class _Input {
      * param box {object} for radio
      * param type {string} optional, data-type
      */ 
-    static setO(obj: JQuery, value: string, box: JQuery, type?: string) {
+    static setO(obj: HtmlElm, value: string, box: HtmlElm, type?: string) {
         if (obj == null || !_Var.isPureData(value)) return;
 
         type = type || _Input.getType(obj);
@@ -71,7 +71,7 @@ class _Input {
                 _iCheck.setO(obj, value);
                 break;
             case InputTypeEstr.Radio:
-                //此時 obj 為 array
+                // obj 是群組中的單一元素，依 name 更新整組 radio
                 value = value || '0';
                 _iRadio.setO(obj, value as string, box);
                 break;
@@ -92,7 +92,7 @@ class _Input {
                 _iHtml.setO(obj, value as string);
                 break;
             case InputTypeEstr.Read:
-                const format = obj?.data?.('format');
+                const format = obj?.dataset.format;
                 if (_Str.notEmpty(format) && _Str.notEmpty(_BR[format]))
                     value = _Date.dtsToFormat(value as string, _BR[format]);
                 _iRead.setO(obj, value as string);
@@ -101,7 +101,7 @@ class _Input {
                 return _iLink.setO(obj, value as string);
             default:
                 //text
-                obj?.val?.(value);
+                _iBase.setO(obj, value);
                 break;
         }
     }
@@ -110,9 +110,9 @@ class _Input {
      * get input field type
      * 如果obj沒有data-type, 可能存在child
      */ 
-    static getType(obj: JQuery): StrN {
+    static getType(obj: HtmlElm): StrN {
         //return obj.attr('data-type') ?? obj.find('[data-type]').attr('data-type');
-        return obj.data('type') ?? obj.find('[data-type]').data('type');
+        return obj?.dataset.type ?? obj?.find<HTMLElement>('[data-type]')?.dataset.type ?? null;
     }
 
     /**
@@ -122,7 +122,7 @@ class _Input {
      * param ftype {string} optional
      * return object
      */
-    static getObj(fid: string, box: JQuery, ftype?: string): JQueryN {
+    static getObj(fid: string, box: HtmlElm, ftype?: string): HtmlElmN {
         ftype = ftype || _Input.getType(_Obj.get(fid, box));
         return _Input.isRadio(ftype ?? '')
             ? _iRadio.getObj(fid, box)
@@ -134,8 +134,8 @@ class _Input {
      * param obj {object}
      * return fid string
      */
-    static getFid(obj: JQuery): StrN {
-        return obj.data('fid');
+    static getFid(obj: HtmlElm): StrN {
+        return obj?.dataset.fid ?? null;
     }
 
     /**

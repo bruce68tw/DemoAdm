@@ -1,22 +1,22 @@
 /**
- * ±±¨î CRUD ½s¿èµe­±, ¥i¥H¦³¦h­Ó½s¿è°Ï°ì
- * »¡©ú:
- *   «eºİ¨Ï¥Î©T©w filter: #divEdit
- *   ¥i¥H³æ¿W¨Ï¥ÎCrudE(¥²­n®É°õ¦æCrudE.setGlobal()), ¨Ò¦p:Ã±®Ö
- *   event handler onXXX, ­Y¬O«D¦P¨B«á­±¤]¤£¥[ 'A' !!
- * ¼g¤J _me Äİ©Ê:
+ * æ§åˆ¶ CRUD ç·¨è¼¯ç•«é¢, å¯ä»¥æœ‰å¤šå€‹ç·¨è¼¯å€åŸŸ
+ * èªªæ˜:
+ *   å‰ç«¯ä½¿ç”¨å›ºå®š filter: #divEdit
+ *   å¯ä»¥å–®ç¨ä½¿ç”¨CrudE(å¿…è¦æ™‚åŸ·è¡ŒCrudE.setGlobal()), ä¾‹å¦‚:ç°½æ ¸
+ *   event handler onXXX, è‹¥æ˜¯éåŒæ­¥å¾Œé¢ä¹Ÿä¸åŠ  'A' !!
+ * å¯«å…¥ _me å±¬æ€§:
  *   crudE
  *   divEdit
  *   hasEdit
  *   edit0 {EditOne}
  *   eform0 
- * ¦Û°Ê©I¥s _me ¨ç¼Æ:
+ * è‡ªå‹•å‘¼å« _me å‡½æ•¸:
  *   void fnAfterOpenEdit(fun, json):
  *   fnUpdateOrViewA(fun, key) -> fnGetJsonAndEditA(fun, key)
- *   bool fnGetJsonAndEditA(fun, key): ¦Û­q GetUpdJson/GetViewJson ¨ç¼Æ, see _getJsonAndEditA
- *   string fnWhenSave(fun): ¦¹®ÉÁÙ¨S¦³²£¥Í updated json, return error msg
- *   string fnWhenSave2(fun, json): ¦¹®É¤w¸g²£¥Í updated json, return error msg
- * ¤½¥ÎÄİ©Ê: µL
+ *   bool fnGetJsonAndEditA(fun, key): è‡ªè¨‚ GetUpdJson/GetViewJson å‡½æ•¸, see _getJsonAndEditA
+ *   string fnWhenSave(fun): æ­¤æ™‚é‚„æ²’æœ‰ç”¢ç”Ÿ updated json, return error msg
+ *   string fnWhenSave2(fun, json): æ­¤æ™‚å·²ç¶“ç”¢ç”Ÿ updated json, return error msg
+ * å…¬ç”¨å±¬æ€§: ç„¡
  */
 class CrudE {
     private _saving = false;
@@ -29,8 +29,8 @@ class CrudE {
     /**
      * @param edits {object Array} for edit form
      *   1.null: means one table, get eform
-     *   2.many edit object, if ary0 is null, then call new EditOne(), ªí¥Ü¦h­Ó½s¿è"°Ï°ì"
-     *   3.¦pªG¬O DtoEdit list, ªí¥Ü¦h­Ó½s¿è"µe­±"
+     *   2.many edit object, if ary0 is null, then call new EditOne(), è¡¨ç¤ºå¤šå€‹ç·¨è¼¯"å€åŸŸ"
+     *   3.å¦‚æœæ˜¯ DtoEdit list, è¡¨ç¤ºå¤šå€‹ç·¨è¼¯"ç•«é¢"
      */
     constructor(edits: OneMany[] | EditDto[]) {
         this._nowFun = '';
@@ -49,8 +49,8 @@ class CrudE {
             }
             this.mEditSetEditNo(0);
         } else {
-            const divEdit = $('#divEdit');
-            _me.hasEdit = (divEdit.length > 0 && divEdit.find('form').length > 0);
+            const divEdit: HtmlElmN = _Docu.getById('divEdit');
+            _me.hasEdit = (divEdit?.find('form') != null);
             _me.divEdit = divEdit;
             if (_me.hasEdit) {
                 if (edits == null || edits.length == 0) {
@@ -105,6 +105,7 @@ class CrudE {
         if (edit.eform == null) return;
 
         _iDate.init(edit.eform);
+        _iHtml.initWithin(edit.eform);
         edit.validator = _Valid.init(edit.eform);
         const childLen = this._EditGetChildLen(edit);
         for (let i = 0; i < childLen; i++) {
@@ -113,7 +114,7 @@ class CrudE {
     }
 
     //mEditGetDivEdit -> getDivEdit
-    getDivEdit(): JQuery {
+    getDivEdit(): HtmlElmN {
         return this._multiEdit
             ? (this._edits[this._nowEditNo] as EditDto).divEdit
             : _me.divEdit;
@@ -136,7 +137,6 @@ class CrudE {
 
     loadJson(json: Json) {
         var edit0 = _me.edit0;
-        edit0.oldJson = json;
         this._loadJson2(edit0, json);
     }
 
@@ -165,30 +165,21 @@ class CrudE {
         }
     }
 
-    setEditStatus(fun: FunEstr) {
+    setEditStatus(fun: FunEstr): void {
         this._nowFun = fun;
-
         const box = this.getDivEdit();
-        const items = box.find('[data-edit]');
-        _Obj.setEdit(items, false);
-        if (fun == FunEstr.View) {
-            _Obj.setEdit(box.find('#btnToRead'), true);
+        const items = box.findAll<HtmlElm>('[data-edit]');
+        items.forEach(obj => _Obj.setEdit(obj, false));
+        if (fun === FunEstr.View) {
+            _Obj.setEdit(_Obj.getById('btnToRead', box), true);
             _iHtml.setEdits(box, '', false);
-        } else if (fun == FunEstr.Create) {
-            _Obj.setEdit(items.filter('button'), true);
-            const dataEdit = '[data-edit=""],[data-edit*=C]';
-            _Obj.setEdit(items.filter(dataEdit), true);
-            _iHtml.setEdits(box, '', true);
-            _iHtml.setEdits(box, dataEdit, false);
-        } else if (fun == FunEstr.Update) {
-            _Obj.setEdit(items.filter('button'), true);
-            const dataEdit = '[data-edit=""],[data-edit*=U]';
-            _Obj.setEdit(items.filter(dataEdit), true);
+        } else if (fun === FunEstr.Create || fun === FunEstr.Update) {
+            const dataEdit = fun === FunEstr.Create ? '[data-edit=""],[data-edit*=C]' : '[data-edit=""],[data-edit*=U]';
+            items.filter(obj => obj.matches('button') || obj.matches(dataEdit)).forEach(obj => _Obj.setEdit(obj, true));
             _iHtml.setEdits(box, '', true);
             _iHtml.setEdits(box, dataEdit, false);
         }
-
-        box.find('span.error').remove();
+        box.findAll<HtmlElm>('span.error').forEach(obj => obj.remove());
     }
 
     private _hasFile(): boolean {
@@ -231,14 +222,14 @@ class CrudE {
 
     /**
      * (recursive) called by _getUpdJson only
-     * ª`·N: edit¥²¶·¬OEditOne, ¦]¬°¥i¥H1-1-¦h, ¤£¥i¥H1-¦h-¦h(¥u¯à¤H¤u³B²z) !!
+     * æ³¨æ„: editå¿…é ˆæ˜¯EditOne, å› ç‚ºå¯ä»¥1-1-å¤š, ä¸å¯ä»¥1-å¤š-å¤š(åªèƒ½äººå·¥è™•ç†) !!
      * @param edit
      * @param key
      * @param levelStr
      * @param formData
      * @param fileJson
      * @param dataJson
-     * @returns {boolean} ¬O§_¦³ child
+     * @returns {boolean} æ˜¯å¦æœ‰ child
      */
     private _getUpdJson2(edit: OneMany, key: StrNum, levelStr: string, formData: FormData,
             fileJson: Json, dataJson: Json): boolean {
@@ -254,7 +245,7 @@ class CrudE {
             : (edit as EditMany).getUpdJsonBySys(key);
         //if (_Json.isEmpty(json)) return false;
 
-        //add json, ¦pªG¬O³æµ§­n¥]¦¨°}¦C
+        //add json, å¦‚æœæ˜¯å–®ç­†è¦åŒ…æˆé™£åˆ—
         if (_Json.notEmpty(json)) {
             if (isOne) {
                 dataJson[_Edit.Rows] = [json];
@@ -273,9 +264,9 @@ class CrudE {
         //load child(multiple) rows
         let hasChild = false;
         for (let i = 0; i < childLen; i++) {
-            //EditMany©¿²¤, ¥u¯à¤H¤u³B²z !!
+            //EditManyå¿½ç•¥, åªèƒ½äººå·¥è™•ç† !!
             const edit2 = this._EditGetChild(edit, i);
-            //¦pªG¬OEditOne, ­«Åªkey
+            //å¦‚æœæ˜¯EditOne, é‡è®€key
             const key2 = (_Edit.isEditOne(edit2)) ? (edit2 as EditOne).getKey() : key;
 
             //recursive !!
@@ -400,14 +391,7 @@ class CrudE {
         _Prog.showPath(fun);
         this.setEditStatus(fun);
 
-        const edit = _me.edit0;
-        edit.resetKey();
-
-        const childLen = this._EditGetChildLen(edit);
-        for (let i = 0; i < childLen; i++) {
-            const edit2 = this._EditGetChild(edit, i);
-            (edit2 as EditMany).rowsToNew();
-        }
+        _Edit.toNew(_me.edit0);
     }
 
     dataSetFileJson(data: Json, fileJson: Json) {
@@ -452,8 +436,8 @@ class CrudE {
 
     onOpenModal(title: string, fid: string, required: boolean, maxLen: number) {
         const tr = _Fun.getMe().closest('tr');
-        _Tool.showArea(title, _iText.get(fid, tr), this.isEditMode(), function (result: any) {
-            _iText.set(fid, result, tr);
+        _Tool.showArea(title, _iText.get(fid, tr[0]), this.isEditMode(), function (result: any) {
+            _iText.set(fid, result, tr[0]);
         });
     }
 
@@ -468,7 +452,7 @@ class CrudE {
     private async _saveA() {
         const editAtStart = _me.edit0;
         const valid = await this.validAllA();
-        if (_me.edit0 !== editAtStart || !editAtStart.eform[0]?.isConnected) return;
+        if (_me.edit0 !== editAtStart || !editAtStart.eform?.isConnected) return;
         if (!valid) {
             _Tool.alert(_BR.InputWrong);
             return;

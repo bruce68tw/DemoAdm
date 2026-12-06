@@ -6,37 +6,37 @@ class _iDate extends _iBase {
     private static observer: MutationObserver | null = null;
 
     /** 初始化指定容器內的日期欄位；重複呼叫時沿用既有實例。 */
-    static init(box: JQuery, fid?: string): void {
-        const dates = fid ? _Obj.get(fid, box)?.closest(this.BoxFilter)
-            : box.find(this.BoxFilter).add(box.filter(this.BoxFilter));
-        dates?.each((_, element) => {
-            const input = element.querySelector<HTMLInputElement>('input');
+    static init(box: HtmlElm, fid?: string): void {
+        const dates = fid ? _Obj.getAll(fid, box).map(obj => obj.closest(this.BoxFilter))
+            : [...box.findAll<HtmlElm>(this.BoxFilter), ...(box instanceof Element && box.matches(this.BoxFilter) ? [box] : [])];
+        for (const element of new Set(dates)) {
+            const input = element?.querySelector<HTMLInputElement>('input');
             if (input) this.getInstance(input);
-        });
+        }
     }
 
     /** 讀取 UI 日期，以本地年月日輸出，避免日期因 UTC 轉換而偏移。 */
-    static getO(obj: JQuery): string {
-        const input = obj?.[0] as HTMLInputElement;
+    static getO(obj: HtmlElm): string {
+        const input = obj instanceof HTMLInputElement ? obj : null;
         if (!input?.value) return '';
         const date = Datepicker.parseDate(input.value, this.format(), this.language());
         return date == null ? '' : Datepicker.formatDate(date, 'yyyy/mm/dd');
     }
 
     /** 接受後端日期或 datetime；更新 input、日曆及欄位驗證。 */
-    static setO(obj: JQuery, value: string): void {
-        const input = obj?.[0] as HTMLInputElement;
-        if (!input) return;
-        const picker = this.getInstance(input);
+    static setO(obj: HtmlElm, value: string): void {
+        if (!(obj instanceof HTMLInputElement)) return;
+        const picker = this.getInstance(obj);
         if (value) picker.setDate(_Date.dsToUiDate(value));
         else picker.setDate({ clear: true });
-        void _Valid.elementA(input);
+        void _Valid.elementA(obj);
     }
 
     /** 切換編輯狀態；停用時同步關閉日曆。 */
-    static setEditO(obj: JQuery, status: boolean): void {
-        obj.prop('disabled', !status);
-        if (!status) obj.each((_, element) => this.instances.get(element as HTMLInputElement)?.hide());
+    static setEditO(obj: HtmlElm, status: boolean): void {
+        if (!(obj instanceof HTMLInputElement)) return;
+        obj.disabled = !status;
+        if (!status) this.instances.get(obj)?.hide();
     }
 
     /** 日曆按鈕入口；停用欄位不開啟。 */
@@ -52,8 +52,8 @@ class _iDate extends _iBase {
     }
 
     /** 讀取欄位是否可編輯。 */
-    static getEditO(obj: JQuery): boolean {
-        return !obj.is(':disabled');
+    static getEditO(obj: HtmlElm): boolean {
+        return obj instanceof HTMLInputElement && !obj.disabled;
     }
 
     /** 語系腳本載入後，保留選取日期並更新現有日曆的語系及格式。 */
