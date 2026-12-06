@@ -1,6 +1,6 @@
 //結構用途, 記錄item drag/drop 狀態資訊
 class DragItemDto {
-    item: JQuery;
+    item: HtmlElm;
     itemType: string;
     boxType: string;
     boxId: string;

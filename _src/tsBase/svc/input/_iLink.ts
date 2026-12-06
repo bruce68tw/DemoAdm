@@ -1,14 +1,14 @@
 //不繼承 _iBase
 class _iLink {
     //value by fid
-    static get(fid: string, box: HtmlElm = document): string { return this.getO(_Obj.get(fid, box)); }
+    static get(fid: string, box: ParentNode = document): string { return this.getO(_Obj.get(fid, box)); }
     
     //value by object
     static getO(obj: HtmlElm): string {
         return obj?.textContent ?? '';
     }
 
-    static set(fid: string, value: string, box: HtmlElm = document): void {
+    static set(fid: string, value: string, box: ParentNode = document): void {
         for (const obj of _Obj.getAll(fid, box)) this.setO(obj, value);
     }
     

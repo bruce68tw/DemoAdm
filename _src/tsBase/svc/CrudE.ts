@@ -436,8 +436,9 @@ class CrudE {
 
     onOpenModal(title: string, fid: string, required: boolean, maxLen: number) {
         const tr = _Fun.getMe().closest('tr');
-        _Tool.showArea(title, _iText.get(fid, tr[0]), this.isEditMode(), function (result: any) {
-            _iText.set(fid, result, tr[0]);
+        if (!tr) return;
+        _Tool.showArea(title, _iText.get(fid, tr), this.isEditMode(), function (result: any) {
+            _iText.set(fid, result, tr);
         });
     }
 

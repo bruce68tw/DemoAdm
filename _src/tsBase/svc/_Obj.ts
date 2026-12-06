@@ -1,4 +1,4 @@
-/** 原生 HTML 元素工具；getData 暫保留既有 jQuery 快取讀取方式。 */
+/** 原生 HTML 元素工具。 */
 class _Obj {
     /** 查詢範圍內第一個符合 CSS selector 的元素，不包含 box 本身。 */
     static find(selector: string, box: ParentNode = document): HtmlElmN {
@@ -87,20 +87,14 @@ class _Obj {
         else this.hide(obj);
     }
 
-    //??
-    // 如果 data- 屬性不存在會傳回 ''；依要求暫不修改此實作。
+    /** 讀取 data-* 字串；屬性不存在時回傳空字串。 */
     static getData(obj: HtmlElm, fid: string): string {
-        //return obj.attr('data-' + fid) || '';
-        return String($(obj).data(fid) ?? '');
+        return obj.dataAttr(fid) ?? '';
     }
 
-    //??
-    /**
-     * 接受原生元素，但暫時仍寫入與 getData 相同的 jQuery 快取。
-     * 待 getData 語意討論後再一併遷移，避免編輯舊值讀寫不一致。
-     */
+    /** 設定 data-* 字串，直接更新元素屬性。 */
     static setData(obj: HtmlElmN, fid: string, value: string): void {
-        if (obj) $(obj).data(fid, value);
+        obj?.dataAttr(fid, value);
     }
 
     /** 取得小寫 tagName；元素不存在時回傳空字串。 */

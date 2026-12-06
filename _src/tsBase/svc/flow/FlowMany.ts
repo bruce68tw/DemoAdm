@@ -7,6 +7,11 @@
  * @param mLine {EditMany}
  */
 class FlowMany {
+    private static readonly _onDocumentMouseDown = (event: MouseEvent): void => {
+        const target = event.target;
+        const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+        if (!element?.closest('.xf-menu')) _Docu.findAll('.xf-menu').forEach(menu => _Obj.hide(menu));
+    };
     //const
     private readonly OrSep = '{O}';
     private readonly AndSep = '{A}';
@@ -74,7 +79,8 @@ class FlowMany {
 
     private fnMoveNode(node: FlowNode, x: number, y: number) {
         const rowBox = this.mNode.idToRowBox(node.getId());
-        _Form.loadRow(rowBox[0], { PosX: Math.floor(x), PosY: Math.floor(y) });
+        if (!rowBox) return;
+        _Form.loadRow(rowBox, { PosX: Math.floor(x), PosY: Math.floor(y) });
     }
 
     private fnAfterAddLine(json: Json) {
@@ -98,23 +104,13 @@ class FlowMany {
 
         //html 不會自動處理自製功能表狀態, 自行配合 css style
         const css = 'off';
-        const menu = $(this.FtMenu);
-        if (canEdit) {
-            menu.find('.xd-edit').removeClass(css);
-            menu.find('.xd-delete').removeClass(css);
-        } else {
-            menu.find('.xd-edit').addClass(css);
-            menu.find('.xd-delete').addClass(css);
+        for (const menu of _Docu.findAll(this.FtMenu)) {
+            menu.findAll<HtmlElm>('.xd-edit,.xd-delete').forEach(item => item.classList.toggle(css, !canEdit));
+            _Obj.show(menu);
+            menu.style.position = 'fixed';
+            menu.style.left = evt.clientX + 'px';
+            menu.style.top = evt.clientY + 'px';
         }
-
-        // Show contextmenu
-        menu.finish()
-            .removeClass('d-none')
-            .css({
-                position: 'fixed',
-                left: evt.clientX + 'px',
-                top: evt.clientY + 'px',
-            });
     }
 
     //清除UI & flow元件
@@ -134,13 +130,9 @@ class FlowMany {
      *   2.mouse down to hide context menu
      */
     private _setFlowEvent() {
-        //hide context menu
-        const me = this;
-        $(document).on(MouseEstr.MouseDown, function (evt: JQuery.MouseDownEvent) {
-            const filter = me.FtMenu;
-            if ($(evt.target).closest(filter).length === 0)
-                ($(filter))?.each((_, element) => _Obj.hide(element));
-        });
+        // PJAX 重建編輯器時，沿用同一個不捕捉 instance 的 listener。
+        document.removeEventListener(MouseEstr.MouseDown, FlowMany._onDocumentMouseDown);
+        document.addEventListener(MouseEstr.MouseDown, FlowMany._onDocumentMouseDown);
     }
 
     /**
@@ -260,12 +252,11 @@ class FlowMany {
     private _getCondStr(): string {
         const me = this;
         let condStr = '';
-        $(this.tbodyLineCond).find('tr').each(function (idx: number) {
-            const tr = $(this);
-            const str = (idx == 0 ? '' : _iSelect.get('AndOr', tr[0])) +
-                _iText.get('Fid', tr[0]) + me.ColSep +
-                _iSelect.get('Op', tr[0]) + me.ColSep +
-                _iText.get('Value', tr[0]);
+        this.tbodyLineCond?.findAll('tr').forEach((tr, idx) => {
+            const str = (idx == 0 ? '' : _iSelect.get('AndOr', tr)) +
+                _iText.get('Fid', tr) + me.ColSep +
+                _iSelect.get('Op', tr) + me.ColSep +
+                _iText.get('Value', tr);
             condStr += str;
         });
         return condStr;
@@ -273,7 +264,8 @@ class FlowMany {
 
     showNodeProp(node: FlowNode) {
         const rowBox = this.mNode.idToRowBox(node.getId());
-        _Form.loadRow(this.modalNodeProp, _Form.toRow(rowBox[0]));
+        if (!rowBox) return;
+        _Form.loadRow(this.modalNodeProp, _Form.toRow(rowBox));
         _Modal.show(this.modalNodeProp);
     }
 
@@ -281,23 +273,22 @@ class FlowMany {
     showLineProp(line: FlowLine) {
         //show fields
         const rowBox = this.mLine.idToRowBox(line.getId());
+        if (!rowBox) return;
         const form: HtmlElmN = this.modalLineProp.find<HtmlElm>('form');
         _iRead.set('FromNodeName', line.fromNode.getName(), form);
         _iRead.set('ToNodeName', line.toNode.getName(), form);
         _iSelect.set('FromType', line.getFromType(), form);
-        _iText.set('Sort', _iText.get('Sort', rowBox[0]), form);
+        _iText.set('Sort', _iText.get('Sort', rowBox), form);
 
         _Modal.show(this.modalLineProp);
 
         //load line conditions rows
         this.tbodyLineCond?.empty();
-        const condStr = _iText.get('CondStr', rowBox[0]);
+        const condStr = _iText.get('CondStr', rowBox);
         const condList = this._condStrToList(condStr);
         if (condList != null) {
             for (let i = 0; i < condList.length; i++) {
-                const newCond = $(this.tplLineCond);
-                _Form.loadRow(newCond[0], condList[i]);
-                this.tbodyLineCond?.append(...newCond.toArray());
+                this._appendLineCond(condList[i], this.tplLineCond);
             }
         }
     }
@@ -310,8 +301,8 @@ class FlowMany {
         this.addNode(nodeType);
     }
 
-    private _menuStatus(me: JQuery): boolean {
-        return !me[0].classList.contains('off');
+    private _menuStatus(me: HtmlElm): boolean {
+        return !me.classList.contains('off');
     }
 
     //context menu event
@@ -349,13 +340,21 @@ class FlowMany {
             AndOr: this.AndSep,
             Op: 'eq',
         };
-        const cond = $(Mustache.render(this.tplLineCond, row));
-        _Form.loadRow(cond[0], row);
-        this.tbodyLineCond?.append(...cond.toArray());
+        this._appendLineCond(row, Mustache.render(this.tplLineCond, row));
+    }
+
+    private _appendLineCond(row: Json, html: string): void {
+        if (!this.tbodyLineCond) return;
+        const template = document.createElement('template');
+        template.html(html.trim());
+        const element = template.content.firstElementChild;
+        if (!(element instanceof HTMLTableRowElement)) return;
+        _Form.loadRow(element, row);
+        this.tbodyLineCond.append(template.content);
     }
 
     onDeleteLineCond(btn: HtmlElm) {
-        $(btn).closest('tr').remove();
+        btn.closest('tr')?.remove();
     }
 
     //node prop onclick ok
@@ -363,8 +362,9 @@ class FlowMany {
         const row = _Form.toRow(this.eformNodeProp);
         const node = this.nowFlowItem as FlowNode;
         const rowBox = this.mNode.idToRowBox(node.getId());
-        const oldName = _iText.get('Name', rowBox[0]);
-        _Form.loadRow(rowBox[0], row);
+        if (!rowBox) return;
+        const oldName = _iText.get('Name', rowBox);
+        _Form.loadRow(rowBox, row);
 
         if (oldName != row.Name)
             node.setName(row.Name, true);
@@ -382,7 +382,8 @@ class FlowMany {
         };
         const line = this.nowFlowItem as FlowLine;
         const rowBox = this.mLine.idToRowBox(line.getId());
-        _Form.loadRow(rowBox[0], row);
+        if (!rowBox) return;
+        _Form.loadRow(rowBox, row);
 
         line.setLabel(this._condStrToLabel(row.CondStr));
         line.setFromType(row.FromType);

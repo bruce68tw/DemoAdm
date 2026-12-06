@@ -60,7 +60,7 @@ class EditMany {
      *   1.if empty, it will log error when call related function.
      *   2.system get fid-type from this variables
      *   3.called by singleFormLoadRow、loadRowsByRsb、_renderRow
-     * @param rowFilter {string} (need for base mode) jQuery filter for find row object
+     * @param rowFilter {string} (need for base mode) CSS selector for row elements
      *   1.if empty, it will log error when call related function.
      *   2.inside element -> row(onDeleteRow),
      *   3.rowsBox -> row(getUpdRows)
@@ -76,14 +76,14 @@ class EditMany {
 
         if (this._hasRowTpl) {
             this._rowTpl = (_Docu.getById(rowTplId)?.html() ?? '');
-            var rowObj = $(this._rowTpl);
+            const rowObj = this._createRow(this._rowTpl);
 
-            if (_Obj.get(kid, rowObj?.[0] ?? null) == null) {
+            if (_Obj.get(kid, rowObj) == null) {
                 this.systemError = `EditMany.js input kid is wrong (${kid})`;
                 alert(this.systemError);
             }
 
-            _Edit.initVars(this, rowObj[0]);
+            _Edit.initVars(this, rowObj);
         }
 
         this._hasEform = _Str.notEmpty(rowsBoxId);
@@ -105,8 +105,9 @@ class EditMany {
 
         for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
-            var item = $((this.idToRowBox(row.id))?.toArray().flatMap(root => _Obj.getAll(row.fid, root)) ?? []);
-            if (item?.[0]) this.validator.showError(item[0], row.msg);
+            const box = this.idToRowBox(row.id);
+            const item = box ? _Obj.get(row.fid, box) : null;
+            if (item) this.validator.showError(item, row.msg);
         }
     }
 
@@ -124,7 +125,7 @@ class EditMany {
         return _Edit.isNewBox(box, this.kid);
     }
 
-    reset(rowsBox?: JQuery, forNew?: boolean) {
+    reset(rowsBox?: HtmlElmN, forNew?: boolean) {
         this.oldRows = [];
         if (forNew == null) forNew = false;
 
@@ -135,11 +136,11 @@ class EditMany {
         } else if (this._mode == EditModeEstr.UR) {
             this._urmReset();
         } else if (this._hasEform) {
-            if (rowsBox[0]) {
-                _iDate.destroyWithin(rowsBox[0]);
-                _iHtml.destroyWithin(rowsBox[0]);
+            if (rowsBox) {
+                _iDate.destroyWithin(rowsBox);
+                _iHtml.destroyWithin(rowsBox);
             }
-            rowsBox.empty();
+            rowsBox?.empty();
             this._resetVar();
         }
     }
@@ -162,9 +163,11 @@ class EditMany {
         var fids = this._modeData;
         for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
-            var obj = $(this._rowsBox).find(_Input.fidFilter(row[fids[1]]));
-            obj.each((_, element) => _iCheck.setO(element, 1));
-            obj.data('key', row[fids[0]]);
+            const items = this._rowsBox?.findAll<HtmlElm>(_Input.fidFilter(row[fids[1]])) ?? [];
+            for (const obj of items) {
+                _iCheck.setO(obj, 1);
+                obj.dataAttr('key', String(row[fids[0]] ?? ''));
+            }
         }
     }
 
@@ -172,27 +175,25 @@ class EditMany {
     private _urmGetUpdJson(upKey: StrNum): Json {
         var json: Json = {};
         var rows: Json[] = [];
-        var me = this;
         var newIdx = 0;
         var fids = this._modeData;
         this._resetDeletes();
-        $(this._rowsBox).find(':checkbox').each(function () {
-            var obj = $(this);
-            var key = obj.data('key');
+        for (const obj of this._rowsBox?.findAll<HTMLInputElement>('input[type="checkbox"]') ?? []) {
+            const key = obj.dataAttr('key') ?? '';
             if (_Str.isEmpty(key)) {
-                if (_iCheck.isCheckedO(obj[0])) {
+                if (_iCheck.isCheckedO(obj)) {
                     var row: Json = {};
                     row[fids[0]] = --newIdx;
-                    row[fids[1]] = _iCheck.getO(obj[0]);
-                    me.rowSetFkey(row, upKey);
+                    row[fids[1]] = _iCheck.getO(obj);
+                    this.rowSetFkey(row, upKey);
                     rows[rows.length] = row;
                 }
             } else {
-                if (!_iCheck.isCheckedO(obj[0])) {
-                    me.deleteRow(key);
+                if (!_iCheck.isCheckedO(obj)) {
+                    this.deleteRow(key);
                 }
             }
-        });
+        }
 
         if (rows.length > 0)
             json[_Edit.Rows] = rows;
@@ -203,9 +204,10 @@ class EditMany {
     private _urmReset() {
         this._resetVar();
 
-        var objs = $(this._rowsBox).find(':checkbox');
-        objs.each((_, element) => _iCheck.setO(element, 0));
-        objs.data('key', '');
+        for (const obj of this._rowsBox?.findAll<HTMLInputElement>('input[type="checkbox"]') ?? []) {
+            _iCheck.setO(obj, 0);
+            obj.dataAttr('key', '');
+        }
     }
 
     loadRowsBySys(rows: Json[]) {
@@ -219,36 +221,32 @@ class EditMany {
         }
     }
 
-    loadRowByBox(rowBox: JQuery, row: Json, index: number) {
+    loadRowByBox(rowBox: HtmlElm, row: Json, index: number) {
         // 個別載入或追加時，同步保存原始列；主鍵允許數字與字串互相比對。
         const oldRow = _Json.filterRows(this.oldRows, this.kid, row[this.kid])?.[0];
         const copy = structuredClone(row);
         if (oldRow) this.oldRows[this.oldRows.indexOf(oldRow)] = copy;
         else this.oldRows.push(copy);
-        var tr = $(Mustache.render(this._rowTpl, { ...row, Index: index }));
+        const tr = this._createRow(Mustache.render(this._rowTpl, { ...row, Index: index }));
 
-        var fid: string;
+        this._setRadioNames(tr, index);
 
-        for (var i = 0; i < this.fidRadios.length; i++) {
-            fid = this.fidRadios[i];
-            tr.find(`[name='${fid}']`).attr('name', `${fid}_${index}`);
-        }
+        _iDate.init(tr);
 
-        _iDate.init(tr[0]);
-
-        _Form.loadRow(tr[0], Object.fromEntries(
+        _Form.loadRow(tr, Object.fromEntries(
             Object.entries(row).map(([fid, value]) => [fid, value ?? ''])
         ));
 
-        _iHtml.initWithin(tr[0]);
-        tr.appendTo(rowBox);
+        _iHtml.initWithin(tr);
+        rowBox.append(tr);
     }
 
-    loadRowsByRsb(rows: Json[] | null, reset?: boolean, rowsBox?: JQuery) {
+    loadRowsByRsb(rows: Json[] | null, reset?: boolean, rowsBox?: HtmlElmN) {
         if (!this._checkRowTpl())
             return;
 
         rowsBox = this._getRowsBox(rowsBox);
+        if (!rowsBox) return;
         if (_Var.isEmpty(reset) || reset) {
             this.reset(rowsBox);
         }
@@ -267,8 +265,8 @@ class EditMany {
             this._hasEform ? await this.validator.validA(this._rowsBox) : true;
     }
 
-    getKey(rowBox: JQuery): StrNum {
-        return _Input.get(this.kid, rowBox[0]);
+    getKey(rowBox: HtmlElm): StrNum {
+        return _Input.get(this.kid, rowBox);
     }
 
     private _checkRowFilter(): boolean {
@@ -287,15 +285,17 @@ class EditMany {
         return false;
     }
 
-    private _elmToRowBox(elm: HtmlElm | JQuery): JQuery | null {
+    private _elmToRowBox(elm: HtmlElm): HtmlElmN {
         return this._checkRowFilter()
-            ? $(elm).closest(this._rowFilter)
+            ? elm.closest<HtmlElm>(this._rowFilter)
             : null;
     }
 
-    idToRowBox(id: StrNum): JQuery {
-        var filter = _Input.fidFilter(this.kid) + `[value='${id}']`;
-        return $(this.eform).find(filter).closest(this._rowFilter);
+    idToRowBox(id: StrNum): HtmlElmN {
+        if (!this._checkRowFilter()) return null;
+        const input = this.eform?.findAll<HtmlElm>(_Input.fidFilter(this.kid))
+            .find(obj => String(_Input.getO(obj)) === String(id));
+        return input?.closest<HtmlElm>(this._rowFilter) ?? null;
     }
 
     getUpdJsonBySys(upKey: StrNum): Json {
@@ -304,10 +304,10 @@ class EditMany {
         else if (this._mode == EditModeEstr.UR)
             return this._urmGetUpdJson(upKey);
         else
-            return this.getUpdJsonByRsb(upKey, $(this._rowsBox));
+            return this.getUpdJsonByRsb(upKey, this._rowsBox);
     }
 
-    getUpdJsonByRsb(upKey: StrNum, rowsBox?: JQuery): Json {
+    getUpdJsonByRsb(upKey: StrNum, rowsBox?: HtmlElmN): Json {
         var json: Json = {};
         json[_Edit.Rows] = this.getUpdRows(upKey, this._getRowsBox(rowsBox));
         json[_Edit.Deletes] = this.getDeletes();
@@ -318,34 +318,33 @@ class EditMany {
         return _Edit.getUpdRow(this, box);
     }
 
-    getUpdRows(upKey: StrNum, rowsBox?: JQuery): Json[] | null {
+    getUpdRows(upKey: StrNum, rowsBox?: HtmlElmN): Json[] | null {
         if (!this._checkRowFilter()) return null;
 
         rowsBox = this._getRowsBox(rowsBox);
-        if (!(rowsBox?.length)) return null;
+        if (!rowsBox) return null;
 
         this.setSort(rowsBox);
 
         var rows: Json[] = [];
         var me = this;
-        rowsBox.find(me._rowFilter).each(function (idx: number) {
-            var box = $(this);
-            var key = _Input.get(me.kid, box[0]);
-            if (me._isNewBox(box[0])) {
-                var row2 = _Form.toRow(box[0]);
+        for (const box of rowsBox.findAll<HtmlElm>(me._rowFilter)) {
+            var key = _Input.get(me.kid, box);
+            if (me._isNewBox(box)) {
+                var row2 = _Form.toRow(box);
                 row2[_Edit.DataFkeyFid] = upKey;
                 rows.push(row2);
-                return;
+                continue;
             }
 
             var diffRow: Json = {};
             var diff = false;
             const oldRow = _Edit.getOldRow(me, key);
-            const currentRow = _Form.toRow(box[0]);
+            const currentRow = _Form.toRow(box);
             var fid: string, ftype: string, value: StrNum, obj: HtmlElm;
             for (var j = 0; j < me.fidTypes.length; j = j + 2) {
                 fid = me.fidTypes[j];
-                obj = _Obj.get(fid, box[0]);
+                obj = _Obj.get(fid, box);
                 if (obj?.classList.contains('xi-unsave'))
                     continue;
 
@@ -361,7 +360,7 @@ class EditMany {
                 diffRow[me.kid] = key;
                 rows.push(diffRow);
             }
-        });
+        }
         return (rows.length === 0) ? null : rows;
     }
 
@@ -374,11 +373,12 @@ class EditMany {
         this.addRow();
     }
 
-    addRow(row?: Json, rowsBox?: JQuery, newId?: number): Json {
+    addRow(row?: Json, rowsBox?: HtmlElmN, newId?: number): Json {
         row = row || {};
         rowsBox = this._getRowsBox(rowsBox);
-        var obj = this._renderRow(row, rowsBox);
-        newId = this.setNewIdByBox(obj![0], newId);
+        var obj = this._renderRow(row, rowsBox, newId ?? this._newIndex - 1);
+        if (!obj) return row;
+        newId = this.setNewIdByBox(obj, newId);
         row[this.kid] = newId;
         return row;
     }
@@ -386,11 +386,11 @@ class EditMany {
     onDeleteRow() {
         var box = this._elmToRowBox(_Fun.getMe());
         if (box) {
-            this.deleteRow(_iText.get(this.kid, box[0]), box);
+            this.deleteRow(_iText.get(this.kid, box), box);
         }
     }
 
-    deleteRow(key: StrNum, rowBox?: JQuery) {
+    deleteRow(key: StrNum, rowBox?: HtmlElmN) {
         var deletes = this._deletedRows;
         var found = false;
         var rowLen = deletes.length;
@@ -404,24 +404,22 @@ class EditMany {
         if (!found)
             deletes[rowLen] = key;
 
-        if (!!(rowBox?.length)) {
-            _iDate.destroyWithin(rowBox![0]);
-            _iHtml.destroyWithin(rowBox![0]);
-            rowBox!.remove();
+        if (rowBox) {
+            _iDate.destroyWithin(rowBox);
+            _iHtml.destroyWithin(rowBox);
+            rowBox.remove();
         }
     }
 
     deleteAll() {
-        var me = this;
-        $(this._rowsBox).find(this._rowFilter).each(function () {
-            var box = $(this);
-            var key = _Input.get(me.kid, box[0]);
-            me.deleteRow(key, box);
-        });
+        if (!this._checkRowFilter()) return;
+        for (const box of this._rowsBox?.findAll<HtmlElm>(this._rowFilter) ?? []) {
+            this.deleteRow(this.getKey(box), box);
+        }
     }
 
     async onViewFile(table: string, fid: string) {
-        var elm = _Fun.getMeElm();
+        var elm = _Fun.getMe();
         var box = this._elmToRowBox(elm);
         if (box) {
             var key = this.getKey(box);
@@ -429,20 +427,22 @@ class EditMany {
         }
     }
 
-    private _renderRow(row: Json, rowsBox?: JQuery): JQueryN {
+    private _renderRow(row: Json, rowsBox?: HtmlElmN, index = this._newIndex - 1): HtmlElmN {
         if (!this._checkRowTpl())
             return null;
 
         rowsBox = this._getRowsBox(rowsBox);
-        var obj = $(Mustache.render(this._rowTpl, row));
-        _Form.loadRow(obj[0], row);
-        obj.appendTo(rowsBox);
-        _iDate.init(obj[0]);
-        _iHtml.initWithin(obj[0]);
+        if (!rowsBox) return null;
+        const obj = this._createRow(Mustache.render(this._rowTpl, { ...row, Index: index }));
+        this._setRadioNames(obj, index);
+        _Form.loadRow(obj, row);
+        rowsBox.append(obj);
+        _iDate.init(obj);
+        _iHtml.initWithin(obj);
         return obj;
     }
 
-    dataAddFiles(levelStr: string, data: FormData, rowsBox?: JQuery): Json {
+    dataAddFiles(levelStr: string, data: FormData, rowsBox?: HtmlElmN): Json {
         if (!this.hasFile) return null;
         if (!this._checkRowFilter()) return null;
 
@@ -450,17 +450,16 @@ class EditMany {
         var me = this;
         var fileJson: Json = {};
         var fileIdx: Json = {};
-        rowsBox.find(me._rowFilter).each(function () {
-            var tr = $(this);
+        for (const tr of rowsBox?.findAll<HtmlElm>(me._rowFilter) ?? []) {
             for (var i = 0; i < me.fileLen; i++) {
                 var fid = me.fileFids[i];
                 var serverFid = _Edit.getFileSid(levelStr, fid);
-                if (_iFile.dataAddFile(data, fid, serverFid, tr[0])) {
+                if (_iFile.dataAddFile(data, fid, serverFid, tr)) {
                     fileIdx[fid] = (fileIdx[fid] == null) ? 0 : fileIdx[fid] + 1;
                     fileJson[serverFid + fileIdx[fid]] = me.getKey(tr);
                 }
             }
-        });
+        }
         return fileJson;
     }
 
@@ -486,10 +485,11 @@ class EditMany {
 
         var me = this;
         me._newIndex = 0;
-        $(me._rowsBox).find(me._rowFilter).each(function () {
+        if (!me._checkRowFilter()) return;
+        for (const box of me._rowsBox.findAll<HtmlElm>(me._rowFilter)) {
             me._newIndex--;
-            _iText.set(me.kid, me._newIndex.toString(), this);
-        });
+            _iText.set(me.kid, me._newIndex.toString(), box);
+        }
     }
 
     setNewIndex(index: number) {
@@ -503,21 +503,41 @@ class EditMany {
         return newId;
     }
 
-    setSort(rowsBox?: JQuery) {
+    setSort(rowsBox?: HtmlElmN) {
         var sortFid = this._sortFid;
         if (_Str.isEmpty(sortFid))
             return;
 
         var me = this;
         rowsBox = this._getRowsBox(rowsBox);
-        rowsBox.find(_Input.fidFilter(sortFid!)).each(function (idx: number) {
-            _iText.set(sortFid!, idx.toString(), ($(this).closest(me._rowFilter)).get(0));
+        rowsBox?.findAll<HtmlElm>(_Input.fidFilter(sortFid!)).forEach((obj, idx) => {
+            const row = obj.closest<HtmlElm>(me._rowFilter);
+            if (row) _iText.set(sortFid!, idx.toString(), row);
         });
     }
 
-    /** 原生容器在舊的明細集合介面邊界轉換，保留自訂 rowsBox 的相容性。 */
-    private _getRowsBox(rowsBox?: JQuery): JQuery {
-        return rowsBox || $(this._rowsBox);
+    /** 讓載入及新增的每筆明細具有獨立的 radio 群組。 */
+    private _setRadioNames(row: HtmlElm, index: number): void {
+        for (const fid of this.fidRadios) {
+            row.findAll<HtmlElm>('[name]').filter(obj => obj.getAttribute('name') === fid)
+                .forEach(obj => obj.setAttribute('name', `${fid}_${index}`));
+        }
+    }
+
+    /** 每筆明細模板以單一 HTML 元素為根；template 可正確解析 tr。 */
+    private _createRow(html: string): HtmlElm {
+        const template = document.createElement('template');
+        template.html(html.trim());
+        const row = template.content.firstElementChild;
+        if (!(row instanceof HTMLElement) || template.content.childElementCount !== 1) {
+            throw new Error('EditMany row template must contain one HTML root element.');
+        }
+        return row;
+    }
+
+    /** 未指定自訂容器時，使用建構時設定的明細容器。 */
+    private _getRowsBox(rowsBox?: HtmlElmN): HtmlElmN {
+        return rowsBox ?? this._rowsBox;
     }
 }
 window.EditMany = EditMany;

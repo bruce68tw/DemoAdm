@@ -11,12 +11,12 @@ class _Table {
      * btn: fun button in tr
      */
     static rowMoveUp(): void {
-        const row = _Fun.getMeElm()?.closest('tr');
+        const row = _Fun.getMe()?.closest('tr');
         row?.previousElementSibling?.before(row);
     }
 
     static rowMoveDown(): void {
-        const row = _Fun.getMeElm()?.closest('tr');
+        const row = _Fun.getMe()?.closest('tr');
         row?.nextElementSibling?.after(row);
     }
 

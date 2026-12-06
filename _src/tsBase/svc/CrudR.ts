@@ -119,10 +119,11 @@ class CrudR {
         // 與 UiNames 逐筆對齊；非下拉欄位保留空陣列，選項只傳顯示文字。
         const optNames: string[][] = fields.map(field => {
             const names: string[] = [];
-            const input = $(_Obj.getAll(field.Id, box));
-            input?.filter('select').find('option').each(function () {
-                names.push($(this).text().trim());
-            });
+            for (const input of _Obj.getAll(field.Id, box)) {
+                if (input instanceof HTMLSelectElement) {
+                    input.findAll('option').forEach(option => names.push(option.textContent.trim()));
+                }
+            }
             return names;
         });
 
@@ -502,8 +503,8 @@ class CrudR {
     //onCheckAll(me, box, fid) {
     onCheckAll(elm: HtmlElm, box: HtmlElm) {
         const status = _iCheck.isCheckedO(elm);
-        const obj = $(box).find(_iCheck.ftCheckeds + ':not(:disabled)');
-        obj.each((_, element) => _iCheck.setO(element, status ? '1' : '0'));
+        box.findAll<HtmlElm>(_iCheck.ftCheckeds + ':not(:disabled)')
+            .forEach(element => _iCheck.setO(element, status ? '1' : '0'));
     }
 
     /**

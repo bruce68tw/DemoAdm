@@ -41,17 +41,17 @@ class XgRoleVo {
     onUserModalOk() {
         //get checked columns list
         var rows = [];
-        $(this.modalUserBody).find(_iCheck.ftChecked).each(function (idx:number) {
-            var obj = $(this);
-            var tr = obj.closest('tr');
+        for (const obj of this.modalUserBody.findAll<HTMLInputElement>('input[type="checkbox"]:checked')) {
+            const tr = obj.closest('tr');
+            if (!tr) continue;
             //data 屬性不區分大小寫 !!
-            rows[idx] = {
-                UserId: tr.data('id'),
-                Account: tr.data('account'),
-                UserName: tr.data('username'),
-                DeptName: tr.data('deptname'),
-            };
-        });
+            rows.push({
+                UserId: tr.dataAttr('id'),
+                Account: tr.dataAttr('account'),
+                UserName: tr.dataAttr('username'),
+                DeptName: tr.dataAttr('deptname'),
+            });
+        }
         var rowLen = rows.length;
         if (rowLen === 0) {
             _Tool.msg('請先選取資料。');
@@ -65,10 +65,13 @@ class XgRoleVo {
             if (this.divUrBody.findAll<HtmlElm>('input').some(obj => _iBase.getO(obj) == row.UserId))
                 continue;
 
-            var tr = $(Mustache.render(this.tplUr, row));
-            _Form.loadRow(tr[0], row);
-            this.mUserRole.setNewIdByBox(tr[0]);
-            this.divUrBody?.append(...tr.toArray());
+            const template = document.createElement('template');
+            template.html(Mustache.render(this.tplUr, row).trim());
+            const tr = template.content.firstElementChild;
+            if (!(tr instanceof HTMLElement)) continue;
+            _Form.loadRow(tr, row);
+            this.mUserRole.setNewIdByBox(tr);
+            this.divUrBody?.append(template.content);
         }
 
         //remove checked for next usage, hide modal

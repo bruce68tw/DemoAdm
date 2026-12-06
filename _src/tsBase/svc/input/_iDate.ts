@@ -140,7 +140,7 @@ class _iDate extends _iBase {
 
     /** 從目前日曆／清除按鈕找到同組 input。 */
     private static buttonInput(): HTMLInputElement | null {
-        return _Fun.getMeElm().closest(this.BoxFilter)?.querySelector<HTMLInputElement>('input') || null;
+        return _Fun.getMe().closest(this.BoxFilter)?.querySelector<HTMLInputElement>('input') || null;
     }
 
     /** 沒有日期欄位時停止觀察；之後初始化時再啟動。 */

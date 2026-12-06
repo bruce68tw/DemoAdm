@@ -48,7 +48,7 @@ class _Input {
         }
     }
 
-    static set(fid: string, value: string, box: HtmlElm) {
+    static set(fid: string, value: string, box: ParentNode) {
         for (const obj of _Obj.getAll(fid, box)) _Input.setO(obj, value, box);
     }
 
@@ -59,7 +59,7 @@ class _Input {
      * param box {object} for radio
      * param type {string} optional, data-type
      */ 
-    static setO(obj: HtmlElm, value: string, box: HtmlElm, type?: string) {
+    static setO(obj: HtmlElm, value: string, box: ParentNode, type?: string) {
         if (obj == null || !_Var.isPureData(value)) return;
 
         type = type || _Input.getType(obj);

@@ -225,7 +225,7 @@ class _Ajax {
                     const edit = (row.EditNo == 0) 
                         ? _me.edit0 : (_me.crudE as CrudE).getEditByNo(row.EditNo);
                     const scope = edit instanceof EditMany && row.RowId != null
-                        ? edit.idToRowBox(row.RowId)?.[0] : edit.eform;
+                        ? edit.idToRowBox(row.RowId) : edit.eform;
                     if (scope) edit.validator.showErrors({ [row.Fid]: row.Msg }, scope);
                 }
             //todo: 考慮下載檔案

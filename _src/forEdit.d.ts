@@ -28,11 +28,11 @@ declare module '@svgdotjs/svg.js' {
 }
 
 declare global {
+    const MyPjax: Window['MyPjax'];
     const Quill: typeof import('quill').default;
     const DataTable: typeof DataTableType;
     const JustValidate: typeof JustValidateType;
     const Datepicker: typeof VanillaDatepickerType;
-    const MyPjax: Window['MyPjax'];
 
     //#region 自定型別
     type StrN = string | null;
@@ -44,14 +44,12 @@ declare global {
     type AnyN = any | null;
     type Json = { [key: string]: any };     //key為字串, value為任意值
     type JsonN = Json | null;
-    type JQueryN = JQuery | null;
     type HtmlElm = HTMLElement;
     type HtmlElmN = HTMLElement | null;
     type InputElm = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
     type FnN = Function | null;
     type FnVoidN = ((result: any) => void) | null;
     type OneMany = EditOne | EditMany;
-    //type EvtClick = JQuery.ClickEvent;
     //#endregion 
 
     //chart: Chart為變數, ChartType為型別

@@ -17,6 +17,7 @@ class _Fun {
     static isRwd = false;   
     static pageRows = 10;   //must be 10,20(not 25),50,100
     static nowElm: HtmlElm;    //now dom event element
+    private static readonly eventListeners = new WeakMap<HtmlElm, Map<string, EventListener>>();
     static lengthMenu = [10, 20, 50, 100];  //名稱配合 jquery datatables
     static jwtToken = '';   //for JWT, 登入後自行設定內容
 
@@ -124,12 +125,8 @@ class _Fun {
         });
     }
 
-    //trigger 事件的 jquery object
-    static getMe(): JQuery {
-        return $(_Fun.nowElm);
-    }
-
-    static getMeElm(): HtmlElm {
+    /** 取得目前觸發委派處理函數的 HTML 元素。 */
+    static getMe(): HtmlElm {
         return _Fun.nowElm;
     }
 
@@ -143,41 +140,61 @@ class _Fun {
      * param {object} box 容器
      * param {string} eventName name(不含on)
      */
-    private static _setEvent2(box: HtmlElm, eventName: string): void {
-        var event2 = 'on' + eventName;
-        $(box).on(eventName, `[data-${event2}]`, function (this: HtmlElm) {
-            _Fun.nowElm = this;
+    private static _setEvent2(box: HtmlElm, eventName: 'click' | 'change'): void {
+        const dataName = 'on' + eventName;
+        const selector = `[data-${dataName}]`;
+        let listeners = _Fun.eventListeners.get(box);
+        if (!listeners) {
+            listeners = new Map<string, EventListener>();
+            _Fun.eventListeners.set(box, listeners);
+        }
+        const previous = listeners.get(eventName);
+        if (previous) box.removeEventListener(eventName, previous);
 
-            const me = $(this);
-            const fnPath = me.data(event2);
-            let argsStr = me.data("args");
-            argsStr = (argsStr == null) ? "" : argsStr.toString();
-            const args = argsStr ? argsStr.split(",") : [];
+        const listener: EventListener = event => {
+            if (eventName === 'click' && event instanceof MouseEvent && event.button !== 0) return;
+            const target = event.target;
+            let elm = target instanceof Element
+                ? target
+                : target instanceof Node ? target.parentElement : null;
+            if (!elm || !box.contains(elm)) return;
 
-            const parts = fnPath.split(".");
-            let obj:any = window;
-            for (let i = 0; i < parts.length - 1; i++) {
-                obj = obj[parts[i]];
+            // 先記錄冒泡路徑，處理函數移除節點時仍可執行外層事件。
+            const matches: HtmlElm[] = [];
+            while (elm && elm !== box) {
+                if (elm instanceof HTMLElement && elm.matches(selector) &&
+                    !(eventName === 'click' && elm.matches(':disabled'))) matches.push(elm);
+                elm = elm.parentElement;
             }
-            const fnName = parts[parts.length - 1];
-            const fn = obj[fnName];
 
-            if (typeof fn === "function") {
-                fn.apply(obj, args);
-            } else {
-                console.warn(`Function ${fnPath} not found`);
+            for (const me of matches) {
+                _Fun.nowElm = me;
+                const fnPath = me.dataAttr(dataName) ?? '';
+                const argsStr = me.dataAttr('args') ?? '';
+                const args = argsStr ? argsStr.split(',') : [];
+                const parts = fnPath.split('.');
+                const fnName = parts.pop()!;
+                let obj: any = window;
+                for (const part of parts) obj = obj?.[part];
+                const fn = obj?.[fnName];
+
+                if (typeof fn === 'function') fn.apply(obj, args);
+                else console.warn(`Function ${fnPath} not found`);
+                if (event.cancelBubble) break;
             }
-        });
+        };
+        listeners.set(eventName, listener);
+        box.addEventListener(eventName, listener);
     }
 
     //block ui
     static block(): void {
-        _Tool.xWork?.each((_, element) => _Obj.show(element));
+        if (_Tool.xWork) _Obj.show(_Tool.xWork);
     }
 
     //unblock ui
     static unBlock(): void {
-        _Tool.xWork?.each((_, element) => _Obj.hide(element));
+        if (_Tool.xWork) _Obj.hide(_Tool.xWork);
     }
 }
 window._Fun = _Fun;

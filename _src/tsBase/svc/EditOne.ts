@@ -167,7 +167,7 @@ class EditOne {
      * @param fid
      */
     async onViewFile(table: string, fid: string): Promise<void> {
-        var elm = _Fun.getMeElm();
+        var elm = _Fun.getMe();
         var key = this.getKey() as string;
         await _Edit.viewFileA(table, fid, elm, key);
     }

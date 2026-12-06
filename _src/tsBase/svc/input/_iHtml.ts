@@ -49,8 +49,8 @@ class _iHtml extends _iBase {
     }
 
     /** 逐欄比對 subFilter，避免逗號 selector 擴大選取範圍。 */
-    static setEdits(box: HtmlElm, subFilter: string, status: boolean): void {
-        for (const obj of box.findAll<HtmlElm>(this.Filter))
+    static setEdits(box: ParentNode, subFilter: string, status: boolean): void {
+        for (const obj of _Obj.findAll(this.Filter, box))
             if (!subFilter || obj.matches(subFilter)) this.setEditO(obj, status);
     }
 

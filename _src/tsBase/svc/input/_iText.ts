@@ -1,7 +1,11 @@
 class _iText extends _iBase {
-    static mask(box: HtmlElm = document): void {
-        for (const obj of _Obj.findAll('[data-mask]:not([data-mask=""])', box))
-            ($(obj) as any).mask(obj.dataset.mask);
+    /** 套用 data-mask；包含容器本身為 input 的情況。 */
+    static mask(box: ParentNode = document): void {
+        const inputs = _Obj.findAll('input[data-mask]:not([data-mask=""])', box);
+        if (box instanceof HTMLInputElement && box.dataset.mask) inputs.unshift(box);
+        for (const input of inputs) {
+            if (input instanceof HTMLInputElement) input.mask(input.dataAttr('mask') ?? '');
+        }
     }
 }
 window._iText = _iText;

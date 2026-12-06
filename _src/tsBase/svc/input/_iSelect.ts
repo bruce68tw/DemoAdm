@@ -47,10 +47,9 @@ class _iSelect extends _iBase {
     }
 
     //傳回data屬性(name)值
-    static getData(fid: string, name: string, box: HtmlElm): any { return this.getDataO(_Obj.get(fid, box), name); }
-    static getDataO(obj: HtmlElm, name: string): any {
-        // 保留既有 jQuery data 快取及型別解析語意。
-        return obj instanceof HTMLSelectElement ? $(obj.selectedOptions[0]).data(name) : undefined;
+    static getData(fid: string, name: string, box: HtmlElm): string | undefined { return this.getDataO(_Obj.get(fid, box), name); }
+    static getDataO(obj: HtmlElm, name: string): string | undefined {
+        return obj instanceof HTMLSelectElement ? obj.selectedOptions[0]?.dataAttr(name) : undefined;
     }
 
     //重新設定option內容
@@ -69,7 +68,7 @@ class _iSelect extends _iBase {
     static getExts(fid: string, box: HtmlElm): IdStrExtDto[] {
         const obj = _Obj.get(fid, box);
         return obj instanceof HTMLSelectElement ? Array.from(obj.options).map(option => ({
-            Id: option.value, Str: option.textContent, Ext: $(option).data('ext')
+            Id: option.value, Str: option.textContent, Ext: option.dataAttr('ext')
         })) : [];
     }
 

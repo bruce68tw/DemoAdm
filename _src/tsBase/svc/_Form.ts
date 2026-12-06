@@ -47,7 +47,7 @@ class _Form {
     static reset(form: ParentNode, init?: boolean): void {
         _Valid.reset(form);
         for (const obj of _Obj.findAll(_Input.fidFilter(), form))
-            _Input.setO(obj, init ? $(obj).data('init') : '', form);
+            _Input.setO(obj, init ? obj.dataAttr('init') ?? '' : '', form);
     }
 
     /**
@@ -76,8 +76,8 @@ class _Form {
      * param shows {array} object array to show
      */
     static hideShow(hides?: HtmlElmN[], shows?: HtmlElmN[]): void {
-        for (const form of hides ?? []) $(form).fadeOut(500, () => _Obj.hide(form));
-        for (const form of shows ?? []) $(form).fadeIn(500, () => _Obj.show(form));
+        for (const form of hides ?? []) _Dom.fade(form, false);
+        for (const form of shows ?? []) _Dom.fade(form, true);
     }
 }
 window._Form = _Form;

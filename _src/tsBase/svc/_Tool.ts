@@ -13,10 +13,10 @@ class _Tool {
     static xMsg: HtmlElmN;
     //static xAns: JQuery;
     static xAnsA: HtmlElmN;
-    static xAlert: JQuery;
-    static xArea: JQuery;
-    static xImage: JQuery;
-    static xWork: JQuery;
+    static xAlert: HtmlElmN;
+    static xArea: HtmlElmN;
+    static xImage: HtmlElmN;
+    static xWork: HtmlElmN;
     static xVoice: ModalVoice;
     //static btnVoiceRec: JQuery;
 
@@ -24,16 +24,18 @@ class _Tool {
     //private static _fnOnAnsYes: (() => void) | null | undefined = null;
     //private static _fnOnAnsNo: (() => void) | null | undefined = null;
     private static _fnOnAreaYes: ((value: string) => void) | null | undefined = null;
+    private static _alertAnimation: Animation | null = null;
+    private static _alertTimer: number | undefined;
 
     static init(): void {
         // alert
         _Tool.xMsg = _Docu.getById('xMsg');      // 使用id
         //_Tool.xAns = $('#xAns');      // 使用id
         _Tool.xAnsA = _Docu.getById('xAnsA');    // 使用id, 非同步
-        _Tool.xAlert = $('.x-alert');
-        _Tool.xArea = $('.x-area');
-        _Tool.xImage = $('.x-image');
-        _Tool.xWork = $('.x-work');
+        _Tool.xAlert = _Docu.find('.x-alert');
+        _Tool.xArea = _Docu.find('.x-area');
+        _Tool.xImage = _Docu.find('.x-image');
+        _Tool.xWork = _Docu.find('.x-work');
         _Tool.xVoice = new ModalVoice();
     }
 
@@ -49,7 +51,7 @@ class _Tool {
      */
     static msg(msg: string, fnClose?: () => void): void {
         const box = _Tool.xMsg;
-        box.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.html(msg));
+        box?.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.html(msg));
         _Modal.show(box);
 
         // set callback
@@ -82,7 +84,7 @@ class _Tool {
      */
     static async ansA(msg: string): Promise<boolean> {
         const box = _Tool.xAnsA;
-        box.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.html(msg));
+        box?.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.html(msg));
         _Modal.show(box);
 
         // set callback
@@ -125,23 +127,21 @@ class _Tool {
      */
     static alert(msg: string, color?: string): void {
         const box = _Tool.xAlert;
-        box.find(_Tool.FtMsgText).text(msg);
-        box.fadeIn(500, function () {
-            box?.each((_, element) => _Obj.show(element));
-            setTimeout(function () {
-                _Tool.onAlertClose();
-            }, 5000);   // show 5 seconds
+        window.clearTimeout(_Tool._alertTimer);
+        box?.findAll<HtmlElm>(_Tool.FtMsgText).forEach(obj => obj.textContent = msg);
+        _Tool._fadeAlert(true, () => {
+            _Tool._alertTimer = window.setTimeout(() => _Tool.onAlertClose(), 5000);
         });
     }
 
     // ??show waiting
     static showWait(): void {
-        _Tool.xAlert?.each((_, element) => _Obj.show(element));
+        if (_Tool.xAlert) _Obj.show(_Tool.xAlert);
     }
 
     // ??
     static hideWait(): void {
-        _Tool.xAlert?.each((_, element) => _Obj.hide(element));
+        if (_Tool.xAlert) _Obj.hide(_Tool.xAlert);
     }
 
     /**
@@ -154,29 +154,30 @@ class _Tool {
     static showArea(title: string, value: string, isEdit: boolean, fnOk?: (val: string) => void): void {
         // set title
         const box = _Tool.xArea;
-        box.find('.modal-title').text(title);
+        if (!box) return;
+        box.findAll<HtmlElm>('.modal-title').forEach(obj => obj.textContent = title);
 
         // get value & yes button status
-        const obj = box.find('textarea');
-        obj.val(value);
-        obj.each((_, element) => _iTextarea.setEditO(element, isEdit));
-        box.find('.xd-yes').each((_, element) => _Btn.setEdit(element, isEdit));
+        box.findAll('textarea').forEach(obj => {
+            obj.value = value;
+            _iTextarea.setEditO(obj, isEdit);
+        });
+        box.findAll<HtmlElm>('.xd-yes').forEach(obj => _Btn.setEdit(obj, isEdit));
 
         // set callback function
-        if (isEdit) {
-            _Tool._fnOnAreaYes = fnOk;
-        }
+        _Tool._fnOnAreaYes = isEdit ? fnOk : null;
 
         // show modal
-        box.each((_, element) => _Modal.show(element));
+        _Modal.show(box);
     }
 
     static onAreaYes(): void {
         const box = _Tool.xArea;
-        if (_Tool._fnOnAreaYes) {
-            box.each((_, element) => _Modal.hide(element));
-            const value = box.find('textarea').val() as string;
-            _Tool._fnOnAreaYes(value);
+        if (box && _Tool._fnOnAreaYes) {
+            const callback = _Tool._fnOnAreaYes;
+            _Tool._fnOnAreaYes = null;
+            _Modal.hide(box);
+            callback(box.find('textarea')?.value ?? '');
         }
     }
 
@@ -187,19 +188,42 @@ class _Tool {
      */ 
     static showImage(fileName: string, imageSrc: string): void {
         const box = _Tool.xImage;
-        box.find('img').attr('src', imageSrc);
-        box.find('label').text(fileName);
-        box.each((_, element) => _Modal.show(element));
+        if (!box) return;
+        box.findAll('img').forEach(obj => obj.src = imageSrc);
+        box.findAll('label').forEach(obj => obj.textContent = fileName);
+        _Modal.show(box);
     }
 
     /**
      * onclick alert close button
      */
     static onAlertClose(): void {
+        window.clearTimeout(_Tool._alertTimer);
+        _Tool._alertTimer = undefined;
+        _Tool._fadeAlert(false);
+    }
+
+    /** 新提示會取代前一次動畫，避免舊的計時器關閉新提示。 */
+    private static _fadeAlert(show: boolean, onFinish?: () => void): void {
         const box = _Tool.xAlert;
-        box.fadeOut(500, function () {
-            box?.each((_, element) => _Obj.hide(element));
-        });
+        if (!box) return;
+        const hidden = getComputedStyle(box).display === 'none';
+        const opacity = hidden ? 0 : Number(getComputedStyle(box).opacity);
+        _Tool._alertAnimation?.cancel();
+        if (show) {
+            _Obj.show(box);
+            box.style.removeProperty('display');
+            if (getComputedStyle(box).display === 'none') box.style.display = 'block';
+        }
+        const animation = box.animate([{ opacity }, { opacity: show ? 1 : 0 }], { duration: 500 });
+        _Tool._alertAnimation = animation;
+        animation.onfinish = () => {
+            if (_Tool._alertAnimation !== animation) return;
+            _Tool._alertAnimation = null;
+            if (!show) _Obj.hide(box);
+            animation.cancel();
+            onFinish?.();
+        };
     }
 
     /**

@@ -8,7 +8,7 @@ class _Html {
     }
 
     static loadThemeByElm(): void {
-        const color = _iSelect.getO(_Fun.getMeElm()) as string;
+        const color = _iSelect.getO(_Fun.getMe()) as string;
         _Html.loadTheme(color);
     }
 

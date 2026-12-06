@@ -17,10 +17,10 @@ interface PageArg {
 */
 
 /**
- * ²����������
+ * 簡易分頁元件
  * pagin component, config has properties:
  * pageStr {string} json string from backend(pageNo,pageRows,filterRows)
- * pager {object} jquery page object
+ * pager {HTMLElement} page container
  * linker {object} (optional) link object, if empty
  * action {string} action url
  * showMenu {bool} (default false) show page menu or not(select page rows)
@@ -29,8 +29,8 @@ interface PageArg {
  * return {Page}
  */
 class Page {
-    private pager: any;
-    private linker: any;
+    private pager: HtmlElm;
+    private linker: HTMLAnchorElement | null;
     private action: string;
     private showMenu: boolean;
     private pageRowList: number[];
@@ -38,7 +38,7 @@ class Page {
 
     constructor(config: Json) {
         this.pager = config.pager;
-        this.linker = config.linker;
+        this.linker = config.linker ?? null;
         this.action = config.action;
         this.showMenu = config.showMenu || _Var.notEmpty(config.pageRowList);
         this.pageRowList = config.pageRowList || [10, 25, 50, 100];
@@ -58,7 +58,7 @@ class Page {
         const pager = this.pager;
 
         if (arg.filterRows <= 0) {
-            pager?.each((_, element) => _Obj.hide(element));
+            if (pager) _Obj.hide(pager);
             _Tool.msg(_BR.FindNone);
             return;
         }
@@ -84,19 +84,63 @@ class Page {
 
         pager.html(menu + "<div class='x-page-btns'></div>");
 
-        pager.find('select').on('change', () => {
+        pager.find('select')?.addEventListener('change', () => {
             if (onFind) onFind();
         });
+        this._renderButtons(onFind);
+    }
 
-        pager.find('.x-page-btns').pagination({
-            currentPage: arg.pageNo,
-            itemsOnPage: arg.pageRows,
-            items: arg.filterRows,
-            listStyle: 'pagination ' + (this.showMenu ? 'x-has-menu' : 'x-no-menu'),
-            prevText: "<",
-            nextText: ">",
-            onPageClick: onFind,
-        });
+    /** 原生分頁按鈕；保留 page callback 與原本的 Bootstrap class。 */
+    private _renderButtons(onFind?: (page: number, event: Event) => void): void {
+        const box = this.pager.find<HtmlElm>('.x-page-btns');
+        if (!box) return;
+        const arg = this.pageArg;
+        const pages = Math.max(1, Math.ceil(arg.filterRows / Math.max(1, arg.pageRows)));
+        const current = Math.max(1, Math.min(pages, arg.pageNo));
+        arg.pageNo = current;
+        const list = document.createElement('ul');
+        list.className = 'pagination ' + (this.showMenu ? 'x-has-menu' : 'x-no-menu');
+        const add = (page: number, text: string, disabled = false, active = false) => {
+            const item = document.createElement('li');
+            item.className = 'page-item';
+            item.classList.toggle('disabled', disabled);
+            item.classList.toggle('active', active);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'page-link';
+            button.textContent = text;
+            button.disabled = disabled;
+            if (active) button.setAttribute('aria-current', 'page');
+            button.addEventListener('click', event => {
+                if (page === arg.pageNo) return;
+                arg.pageNo = page;
+                this._renderButtons(onFind);
+                onFind?.(page, event);
+            });
+            item.append(button);
+            list.append(item);
+        };
+        add(current - 1, '<', current === 1);
+        const start = Math.max(1, Math.min(current - 2, pages - 4));
+        const end = Math.min(pages, start + 4);
+        const visible = [...new Set([1, 2, ...Array.from({ length: end - start + 1 }, (_, i) => start + i), pages - 1, pages])]
+            .filter(page => page >= 1 && page <= pages).sort((a, b) => a - b);
+        let previous = 0;
+        for (const page of visible) {
+            if (previous && page - previous > 1) {
+                const gap = document.createElement('li');
+                gap.className = 'page-item disabled';
+                const text = document.createElement('span');
+                text.className = 'page-link';
+                text.textContent = '…';
+                gap.append(text);
+                list.append(gap);
+            }
+            add(page, String(page), false, page === current);
+            previous = page;
+        }
+        add(current + 1, '>', current === pages);
+        box.replaceChildren(list);
     }
 
     private _getMenuHtml(): string {
@@ -126,7 +170,8 @@ class Page {
         if (_Var.isEmpty(page)) {
             arg.pageNo = 1;
             arg.filterRows = -1;
-            arg.pageRows = parseInt(this.pager.find('select').val() as string);
+            const value = this.pager.find('select')?.value;
+            if (value) arg.pageRows = Number(value);
         } else {
             arg.pageNo = page!;
         }
@@ -142,11 +187,11 @@ class Page {
             }
         }
 
-        if (!(this.linker?.length)) {
+        if (!this.linker) {
             window.location.href = url;
         } else {
-            this.linker.attr('href', url);
-            this.linker.trigger('click');
+            this.linker.href = url;
+            this.linker.click();
         }
     }
 }

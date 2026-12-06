@@ -22,15 +22,15 @@ class _iRadio extends _iBase {
         for (const obj of this.group(fid, box)) obj.checked = obj.dataset.value == value;
     }
 
-    static setO(obj: HtmlElm, value: string, box: HtmlElm = document): void {
+    static setO(obj: HtmlElm, value: string, box: ParentNode = document): void {
         if (obj) this.set(_Obj.getName(obj), value, box);
     }
 
-    static reset(fid: string, box: HtmlElm = document): void {
+    static reset(fid: string, box: ParentNode = document): void {
         for (const obj of this.group(fid, box)) obj.checked = false;
     }
 
-    static setEdit(fid: string, status: boolean, box: HtmlElm = document): void {
+    static setEdit(fid: string, status: boolean, box: ParentNode = document): void {
         for (const obj of _Obj.getAll(fid, box)) this.setEditO(obj, status);
     }
 

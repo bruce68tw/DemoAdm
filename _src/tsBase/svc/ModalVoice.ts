@@ -2,13 +2,13 @@
  * 共用工具視窗的麥克風錄音控制器，由 _Tool.init 建立一個實例。
  * 公開入口：showVoice 開窗、onStartRecA 切換錄音、startRecA 開始、stopRec 停止。
  * 按「結束錄音」後上傳完整音檔；關窗、離頁與裝置錯誤則丟棄。
- * 後端回傳逐字稿供視窗顯示；目前不執行業務指令。
+ * 後端回傳辨識結果，依既有流程開啟對應功能。
  */
 class ModalVoice {
-    private modal: JQuery;
-    private btnRec: JQuery;
-    private timer: JQuery;
-    private status: JQuery;
+    private modal: HtmlElmN;
+    private btnRec: HTMLButtonElement | null;
+    private timer: HtmlElmN;
+    private status: HtmlElmN;
     private startLabel: string;
     private recording = false;
     private pending = false;
@@ -23,35 +23,51 @@ class ModalVoice {
 
     constructor() {
         // BaseWeb XgTool 的外部 DOM 契約，沿用共用元件的 class。
-        this.modal = $('.x-voice');
-        this.btnRec = this.modal.find('.x-btn-rec');
-        this.timer = this.modal.find('.x-timer');
-        this.status = this.modal.find('.x-status').attr('role', 'status').attr('aria-live', 'polite');
-        this.startLabel = this.btnRec.text();
-        this.btnRec.on('click', () => { void this.onStartRecA(); });
-        this.modal.on('show.bs.modal', () => {
+        this.modal = _Docu.find('.x-voice');
+        this.btnRec = this.modal?.find<HTMLButtonElement>('.x-btn-rec') ?? null;
+        this.timer = this.modal?.find<HtmlElm>('.x-timer') ?? null;
+        this.status = this.modal?.find<HtmlElm>('.x-status') ?? null;
+        this.status?.setAttribute('role', 'status');
+        this.status?.setAttribute('aria-live', 'polite');
+        this.startLabel = this.btnRec?.textContent ?? '';
+        this.btnRec?.addEventListener('click', () => { void this.onStartRecA(); });
+        this.modal?.addEventListener('show.bs.modal', () => {
             this.isOpen = true;
-            this.timer.text('00:00');
+            this.setTimer('00:00');
             this.setVoiceStatus('按下按鈕開始錄音。');
         });
         // hide 在淡出開始時觸發，立即停用麥克風，不等動畫結束。
-        this.modal.on('hide.bs.modal', () => {
+        this.modal?.addEventListener('hide.bs.modal', () => {
             this.isOpen = false;
             this.stopRec();
         });
-        $(window).on('pagehide', () => {
+        window.addEventListener('pagehide', () => {
             this.isOpen = false;
             this.stopRec();
         });
     }
 
     private setVoiceStatus(text: string, isRed = false): void {
-        this.status.text(text).toggleClass('text-danger', isRed).toggleClass('text-secondary', !isRed);
+        if (!this.status) return;
+        this.status.textContent = text;
+        this.status.classList.toggle('text-danger', isRed);
+        this.status.classList.toggle('text-secondary', !isRed);
+    }
+
+    private setTimer(text: string): void {
+        if (this.timer) this.timer.textContent = text;
+    }
+
+    private setRecordButton(recording: boolean): void {
+        if (!this.btnRec) return;
+        this.btnRec.textContent = recording ? '結束錄音' : this.startLabel;
+        this.btnRec.classList.toggle('btn-danger', recording);
+        this.btnRec.classList.toggle('btn-primary', !recording);
     }
 
     showVoice(actionUrl: string): void {
         this.actionUrl = actionUrl;
-        this.modal.each((_, element) => _Modal.show(element));
+        _Modal.show(this.modal);
     }
 
     /** 可重複呼叫；先解除目前錄音的關聯，避免稍後的 stop/error 事件覆寫新一輪狀態。 */
@@ -76,8 +92,8 @@ class ModalVoice {
                 this.clearStream(active.stream);
             }
         }
-        this.btnRec.text(this.startLabel).removeClass('btn-danger').addClass('btn-primary');
-        this.btnRec.each((_, element) => _Btn.setEdit(element, true));
+        this.setRecordButton(false);
+        _Btn.setEdit(this.btnRec, true);
     }
 
     async onStartRecA(): Promise<void> {
@@ -88,7 +104,7 @@ class ModalVoice {
             this.recording = false;
             this.pending = true;
             window.clearInterval(active.timer);
-            this.btnRec.each((_, element) => _Btn.setEdit(element, false));
+            _Btn.setEdit(this.btnRec, false);
             this.setVoiceStatus('正在整理錄音…');
             // stop 後還有最後一個 dataavailable，須等 onstop 才組合音檔。
             try {
@@ -118,7 +134,7 @@ class ModalVoice {
         const requestSession = ++this.session;
         let stream: MediaStream | null = null;
         this.pending = true;
-        this.btnRec.each((_, element) => _Btn.setEdit(element, false));
+        _Btn.setEdit(this.btnRec, false);
         this.setVoiceStatus('正在請求麥克風權限…');
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -157,14 +173,14 @@ class ModalVoice {
             this.recording = true;
             this.pending = false;
             const startedAt = Date.now();
-            this.timer.text('00:00');
+            this.setTimer('00:00');
             active.timer = window.setInterval(() => {
                 const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-                this.timer.text(String(Math.floor(elapsed / 60)).padStart(2, '0') + ':' +
+                this.setTimer(String(Math.floor(elapsed / 60)).padStart(2, '0') + ':' +
                     String(elapsed % 60).padStart(2, '0'));
             }, 250);
-            this.btnRec.text('結束錄音').removeClass('btn-primary').addClass('btn-danger');
-            this.btnRec.each((_, element) => _Btn.setEdit(element, true));
+            this.setRecordButton(true);
+            _Btn.setEdit(this.btnRec, true);
             this.setVoiceStatus('錄音中');
         } catch (error) {
             if (stream) this.clearStream(stream);
@@ -194,7 +210,7 @@ class ModalVoice {
         const upload = new AbortController();
         this.upload = upload;
         this.uploading = true;
-        this.btnRec.each((_, element) => _Btn.setEdit(element, false));
+        _Btn.setEdit(this.btnRec, false);
         this.setVoiceStatus('正在傳送並辨識語音…');
         try {
             // MediaRecorder 產生壓縮容器，先解碼成取樣資料，再編碼為真正的 WAV。
@@ -204,7 +220,8 @@ class ModalVoice {
             // 伺服器產生 URL，以支援虛擬目錄；CSRF token 由 Layout 提供。
             const data = new FormData();
             data.append('audio', wav, 'voice.wav');
-            data.append('__RequestVerificationToken', $('meta[name="csrf-token"]').attr('content') || '');  //必要!!
+            const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+            data.append('__RequestVerificationToken', token);  //必要!!
             const resp = await fetch(this.actionUrl, {
                 method: 'POST', body: data, signal: upload.signal, credentials: 'same-origin'
             });
@@ -234,9 +251,9 @@ class ModalVoice {
             //開啟功能
             _Leftmenu.clickByName(result.ProgName);    
 
-            // 使用 text() 顯示逐字稿，不得將音訊中的文字作為 HTML 或程式執行。
+            // 如需顯示逐字稿，透過 setVoiceStatus 寫入純文字。
             //this.setVoiceStatus(result.Text ? '辨識結果：' + result.Text : result.Message || '未辨識到人聲，請重新錄音。');
-            this.modal.each((_, element) => _Modal.hide(element));    //關閉modal
+            _Modal.hide(this.modal);    //關閉modal
         } catch (error) {
             if (this.isOpen && session === this.session) {
                 this.setVoiceStatus(error instanceof RangeError
@@ -247,7 +264,7 @@ class ModalVoice {
             if (this.upload === upload) {
                 this.upload = null;
                 this.uploading = false;
-                this.btnRec.each((_, element) => _Btn.setEdit(element, true));
+                _Btn.setEdit(this.btnRec, true);
             }
         }
     }

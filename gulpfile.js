@@ -115,7 +115,6 @@ function doJsLib() {
     //terser 會進行壓縮
     const dir = `${dirSrc}jsLib/`;
     return gulp.src([
-            `${dir}jquery-3.7.1.min.js`,
             `${dir}bootstrap.bundle-5.2.3.min.js`,
             `${dir}vanillajs-datepicker-1.3.4.min.js`,
             `${dir}quill-2.0.3.min.js`,

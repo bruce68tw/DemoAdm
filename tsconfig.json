@@ -16,7 +16,7 @@
     "declaration": false,
     //"emitDeclarationOnly": true, //只產生 .d.ts 型別宣告檔，不產生 .js
     //加入有@types的套件做為全域變數
-    "types": [ "jquery", "bootstrap", "mustache" ],
+    "types": [ "bootstrap", "mustache" ],
     "paths": {
       "@base/*": [ "./_src/tsBase/*" ]
       //"@baseJs": [ "./_src/forBoth.ts" ]

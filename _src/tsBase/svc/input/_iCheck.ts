@@ -9,7 +9,7 @@ class _iCheck extends _iBase {
     /**
      * filter of checked
      */
-    static ftChecked = ':checkbox:checked';
+    static ftChecked = 'input[type="checkbox"]:checked';
 
     /**
      * check0 field id, 初始代階段不可使用 _Input

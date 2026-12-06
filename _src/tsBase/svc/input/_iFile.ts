@@ -33,14 +33,13 @@ class _iFile extends _iBase {
 
     //#region event start
     //onclick file button
-    static onOpenFile(): void { this._eloToFile(_Fun.getMeElm())?.click(); }
+    static onOpenFile(): void { this._eloToFile(_Fun.getMe())?.click(); }
 
     //file: input element
     static onChangeFile(): void {
         //case of empty file
-        const fileElm = _Fun.getMeElm() as HTMLInputElement;
+        const fileElm = _Fun.getMe() as HTMLInputElement;
         const obj = _iFile._eloToObj(fileElm);
-        const fileObj = $(fileElm);
         const value = fileElm.value; //full path
         if (_Str.isEmpty(value)) {
             _iFile.setO(obj, '');
@@ -48,7 +47,7 @@ class _iFile extends _iBase {
         }
 
         //check file ext
-        let exts = (fileObj.data('exts') as string || '').toLowerCase();
+        let exts = (fileElm.dataAttr('exts') ?? '').toLowerCase();
         if (_Str.notEmpty(exts) && exts !== '*') {
             const ext = _File.getFileExt(value);
             exts = ',' + exts + ',';
@@ -60,7 +59,7 @@ class _iFile extends _iBase {
         }
 
         //check file size
-        const max = fileObj.data('max') as number;
+        const max = Number(fileElm.dataAttr('max'));
         if (fileElm.files && fileElm.files[0] && fileElm.files[0].size > max * 1024 * 1024) {
             _Tool.msg(_Str.format(_BR.UploadFileNotBig, max));
             fileElm.value = '';
@@ -72,15 +71,18 @@ class _iFile extends _iBase {
     }
 
     static onDeleteFile(): void {
-        const btn = _Fun.getMeElm();
+        const btn = _Fun.getMe();
         _iFile.setO(_iFile._eloToObj(btn), '');
     }
     //#endregion
 
     //?? initial after load rows
-    static zz_init(fid: string, path: string, form?: JQuery): void {
-        const fileObj = $(form?.toArray().flatMap(root => _Obj.getAll(fid, root)) ?? []);
-        fileObj.val('');
+    static zz_init(fid: string, path: string, form?: ParentNode): void {
+        if (!form) return;
+        for (const obj of _Obj.getAll(fid, form)) {
+            const input = _iBase.input(obj);
+            if (input) input.value = '';
+        }
         //_iFile.setFun(fileObj, ''); //set fun to empty
         //_iFile.setPathByFile(fileObj, path);
 
