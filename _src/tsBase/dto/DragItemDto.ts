@@ -1,4 +1,4 @@
-//µ²ºc¥Î³~, °O¿ıitem drag/drop ª¬ºA¸ê°T
+//çµæ§‹ç”¨é€”, è¨˜éŒ„item drag/drop ç‹€æ…‹è³‡è¨Š
 class DragItemDto {
     item: HtmlElm;
     itemType: string;

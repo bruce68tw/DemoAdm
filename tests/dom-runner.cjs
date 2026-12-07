@@ -5,7 +5,7 @@ module.exports=function runDOM({name,files,setup='',scripts=[],classesOnly=[],ch
     const temp=fs.mkdtempSync(path.join(os.tmpdir(),'demoadm-'+name+'-'));
     const read=file=>{
         const bytes=fs.readFileSync(file);
-        try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return new TextDecoder('big5',{fatal:true}).decode(bytes);}
+        return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
     };
     const compile=(source)=>ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2019}}).outputText;
     const code=files.map(file=>compile(read(file))).join('\n');
@@ -21,7 +21,7 @@ module.exports=function runDOM({name,files,setup='',scripts=[],classesOnly=[],ch
     const output=result.stdout||'';
     if(!/<body\b[^>]*>PASS/.test(output)){
         console.error(JSON.stringify({status:result.status,error:result.error?.message,stdout:output,stderr:result.stderr}));process.exitCode=1;
-    }else console.log(output.replace(/<style[^>]*>[\s\S]*?<\/style>/g,'').replace(/<[^>]*>/g,''));
+    }else console.log(output.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style[^>]*>[\s\S]*?<\/style>/g,'').replace(/<[^>]*>/g,''));
     if(path.dirname(path.resolve(temp))===path.resolve(os.tmpdir())&&path.basename(temp).startsWith('demoadm-'+name+'-')){
         try{fs.rmSync(temp,{recursive:true,force:true,maxRetries:2});}catch{console.log('Temporary browser profile still in use:',temp);}
     }

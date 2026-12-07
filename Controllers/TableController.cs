@@ -2,14 +2,14 @@ using Base.Enums;
 using Base.Models;
 using Base.Services;
 using BaseApi.Attributes;
-using BaseApi.Controllers;
+using BaseWeb.Controllers;
 using DemoAdm.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DemoAdm.Controllers
 {
     //[XgLogin]
-    public class TableController : MyCrudCtrl
+    public class TableController : BaseCrudCtrl
     {
         [XgProgAuth(CrudEnum.Read)]
         public async Task<ActionResult> Read()

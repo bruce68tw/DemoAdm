@@ -15,8 +15,9 @@ class _iDt extends _iBase {
      * param value {string} _Fun.MmDtFmt
      */
     static setO(obj: HtmlElm, value?: string): void {
-        const hour = value ? parseInt(_Str.getMid(value, ' ', ':'), 10) : 0;
-        const min = value ? parseInt(_Str.getMid(value, ':', ':'), 10) : 0;
+        const dt = value ? _Date.getObj(value) : null;
+        const hour = dt?.isValid() ? dt.hour() : 0;
+        const min = dt?.isValid() ? dt.minute() : 0;
         _iDate.setO(this._boxGetDate(obj), value ?? '');
         _iSelect.setO(this._boxGetHour(obj), String(hour));
         _iSelect.setO(this._boxGetMin(obj), String(min));

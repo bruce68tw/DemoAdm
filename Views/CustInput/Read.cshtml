@@ -1,0 +1,37 @@
+<link rel="stylesheet" href="~/ext/quill.snow-2.0.3.css" />
+<script src="~/ext/quill-2.0.3.min.js"></script>
+<script @_Fun2.Script("CustInput")></script>
+<vc:xg-prog-path />
+<div class="x-prog">
+    <div id="divRead">
+        <form id='formRead' class='x-form'>
+            <div class="row">
+                <vc:xi-text dto='new() { Title = "文字", Fid = "FldText", InRow = true }'/>
+                <vc:xg-find-tbar/>
+            </div>
+        </form>
+
+        <div class='x-btns-box'>
+            <vc:xg-create/>
+        </div>
+        <table id="tableRead" class="table table-bordered x-table" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>文字</th>
+                    <th>整數</th>
+                    <th>小數</th>
+                    <th>日期</th>
+                    <th>日期時間</th>
+                    <th>維護</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="divEdit" class="d-none">
+        <partial name="Edit" />
+    </div>
+</div>
+

@@ -1,6 +1,6 @@
-//Ã±®Ö¬yµ{¬ÛÃö
+//ç°½æ ¸æµç¨‹ç›¸é—œ
 class _Flow {
-    //Åã¥ÜÃ±®Ö°O¿ı
+    //é¡¯ç¤ºç°½æ ¸è¨˜éŒ„
     static showSignRows(tbody: HtmlElm, rows?: Json[]): void {
         tbody.empty();
         if (rows == null) return;

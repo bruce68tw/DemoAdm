@@ -1,26 +1,26 @@
 /**
-  ¬yµ{¸`ÂI
-  Äİ©Ê:
+  æµç¨‹ç¯€é»
+  å±¬æ€§:
     self: this
     flowView: FlowView object
     svg: flowView.svg
-    json: node json, Äæ¦ì»P«áºİXgFlowE¬Û¦P: Id(¤£ÅÜ), NodeType(¤£ÅÜ), Name, PosX, PosY, Width, Height
-    elm: svg group element(»P html element¤£¦P)
+    json: node json, æ¬„ä½èˆ‡å¾Œç«¯XgFlowEç›¸åŒ: Id(ä¸è®Š), NodeType(ä¸è®Š), Name, PosX, PosY, Width, Height
+    elm: svg group element(èˆ‡ html elementä¸åŒ)
     boxElm: border element
     textElm: text element
-    lines: ¶i¤J/Â÷¶}¦¹¸`ÂIªº¬yµ{½u
+    lines: é€²å…¥/é›¢é–‹æ­¤ç¯€é»çš„æµç¨‹ç·š
     width: width
     height: height
   param flowView {object} FlowView
-  param json {json} ¬yµ{¸`ÂI¸ê®Æ
+  param json {json} æµç¨‹ç¯€é»è³‡æ–™
  */
 class FlowNode {
     /**
-     * ©w¸q:
-     * Element: °ò¥» Element
+     * å®šç¾©:
+     * Element: åŸºæœ¬ Element
      * Elm: HTMLElement
-     * SVGGElement ´N¬OÂsÄı¾¹¬İ¨ìªº SVG <g> ¼ĞÅÒ¡A¤£­n§â¥¦·Q¦¨ SVG.js ªºªF¦è¡C
-     * SvgElm: svg °ò¥» Element
+     * SVGGElement å°±æ˜¯ç€è¦½å™¨çœ‹åˆ°çš„ SVG <g> æ¨™ç±¤ï¼Œä¸è¦æŠŠå®ƒæƒ³æˆ SVG.js çš„æ±è¥¿ã€‚
+     * SvgElm: svg åŸºæœ¬ Element
     */
 
     private readonly MinWidth: number = 80;
@@ -40,7 +40,7 @@ class FlowNode {
     groupElm: SvgGroup;
     boxElm: SvgCircle | SvgRect;  //border
     nameElm: SvgText;   //text
-    pinElm: SvgRect;       //³sµ²ÂI
+    pinElm: SvgRect;       //é€£çµé»
     lines: FlowLine[];
 
     constructor(flowView: FlowView, dto: FlowNodeDto) {
@@ -156,12 +156,12 @@ class FlowNode {
                 flowView.fnShowMenu(evt, true, me);
         });
 
-        //dragMove ¨S¦³¹ïÀ³event, ¥u¯à¥Î JQuery.Event
+        //dragMove æ²’æœ‰å°æ‡‰event, åªèƒ½ç”¨ JQuery.Event
         this.groupElm.draggable().on(MouseEstr.DragMove, (evt: MouseEvent) => {
             if (!flowView.isEdit) return;
             me._drawLines();
         }).on(MouseEstr.DragEnd, function (evt: CustomEvent) {
-            //CustomEvent ¬° DOM event for evt.detail.box
+            //CustomEvent ç‚º DOM event for evt.detail.box
             if (!flowView.isEdit) return;
             let { x, y } = evt.detail.box;
             if (me.flowView.fnMoveNode)
@@ -191,7 +191,7 @@ class FlowNode {
             let { x, y } = me.pinElm.rbox(me.svg);
             startX = x;
             startY = y;
-            fromElm = me.self.groupElm.node;    //¨únode±o¨ì dom element
+            fromElm = me.self.groupElm.node;    //å–nodeå¾—åˆ° dom element
 
             tempLine = me.svg.line(startX, startY, startX, startY)
                 .addClass('xf-line off');
@@ -215,7 +215,7 @@ class FlowNode {
                 let overElm:Element = document.elementsFromPoint(viewPortX, viewPortY)
                     .find((dom: Element) => dom != fromElm && (dom.classList.contains('xf-node') || dom.classList.contains('xf-end')));
                 if (overElm) {
-                    let elm: Element = (overElm as any).instance;    //SVG ¸j©w¦b DOM ¤Wªºª«¥ó
+                    let elm: Element = (overElm as any).instance;    //SVG ç¶å®šåœ¨ DOM ä¸Šçš„ç‰©ä»¶
                     if (toElm !== elm) {
                         if (toElm) me._markNode(toElm, false);
                         toElm = elm;

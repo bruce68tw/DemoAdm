@@ -1,28 +1,26 @@
 {
+  "scripts": {
+    "build": "vite build",
+    "build:views": "vite build --mode views",
+    "dev": "vite build --watch",
+    "watch": "vite build --watch",
+    "test:bundles": "node tests/bundles.dom.cjs && node tests/charts.dom.cjs && node tests/quill-ext.dom.cjs && node tests/custinput-edit.dom.cjs"
+  },
   "devDependencies": {
     "@svgdotjs/svg.draggable.js": "^3.0.7",
     "@svgdotjs/svg.js": "^3.2.8",
     "@types/bootstrap": "^5.2.11",
     "@types/mustache": "^4.2.6",
     "@types/vanillajs-datepicker": "1.3.5",
-    "chart.js": "^4.4.1",
+    "clean-css": "^5.3.3",
     "datatables.net-bs5": "3.1.6",
     "dayjs": "^1.11.21",
-    "esbuild": "^0.28.2",
-    "esbuild-plugin-tsconfig-paths": "^1.0.2",
-    "gulp": "^5.0.1",
-    "gulp-clean": "^0.4.0",
-    "gulp-clean-css": "^4.3.0",
-    "gulp-concat": "^2.6.1",
-    "gulp-if": "^3.0.0",
-    "gulp-rename": "^2.0.0",
-    "gulp-sourcemaps": "^3.0.0",
-    "gulp-terser": "^2.1.0",
-    "gulp-uglify": "^3.0.2",
-    "json5": "^2.2.3",
+    "frappe-charts": "^2.3.0",
     "just-validate": "4.3.0",
     "quill": "2.0.3",
+    "terser": "^5.51.4",
     "typescript": "^6.0.3",
-    "vanillajs-datepicker": "1.3.4"
+    "vanillajs-datepicker": "1.3.4",
+    "vite": "^8.4.1"
   }
 }

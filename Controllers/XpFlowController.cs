@@ -2,13 +2,14 @@
 using Base.Models;
 using BaseApi.Attributes;
 using BaseFlow.Services;
+using BaseWeb.Controllers;
 using Microsoft.AspNetCore.Mvc;
 
 //基本流程設定
 namespace DemoAdm.Controllers
 {
     //[XgProgAuth]
-    public class XpFlowController : MyCrudCtrl
+    public class XpFlowController : BaseCrudCtrl
     {
         [HttpPost]
         [XgProgAuth(CrudEnum.Read)]

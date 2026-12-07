@@ -5,9 +5,21 @@
     width: 180px !important;
 }
 
+[data-type="dt"].xi-box {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+[data-type="dt"].xi-box > .date {
+    flex: 0 0 180px;
+}
+
 .xi-dt-hour, .xi-dt-min {
     width: 70px; 
     display: inline-block;
+    flex: 0 0 70px;
 }
 
 /* 日曆附加於 body，需顯示在 Bootstrap modal 之上。 */

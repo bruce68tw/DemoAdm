@@ -1,7 +1,8 @@
 class ChartDto {
     labels?: string[];
-    values?: any;
+    values?: number[];
+    datasets?: ChartDataset[];
     title?: string;
-    options?: any;
+    options?: ChartOptions;
 }
 window.ChartDto = ChartDto;

@@ -3,12 +3,13 @@
  * 個別套件做法不同:
  *  moment: UMD套件, tsconfig 加 allowUmdGlobalAccess: true
  *  Mustache: @types/mustache 已有 export as namespace Mustache, 不需要 global.d.ts 宣告
- *  chart: 是 ES Module，不提供 global namespace, 在 global.d.ts 宣告
+ *  Frappe Charts: 由 _Chart 封裝，型別宣告位於 frappe-charts.d.ts
  */
 
 //沒有提供 @types 的第3方套件要手動加入宣告 type
 import dayjsLib, { Dayjs as DayjsType } from "dayjs";
-import type { Chart as ChartType2 } from "chart.js";
+import type { Chart as ChartType2, ChartOptions as FrappeOptions, ChartDataset as FrappeDataset, ChartKind as FrappeKind } from "frappe-charts";
+import type { _Chart as ChartService } from './tsBase/svc/_Chart';
 import type DataTableType from "datatables.net-bs5";
 import type JustValidateType from "just-validate";
 import type { Datepicker as VanillaDatepickerType } from "vanillajs-datepicker";
@@ -52,9 +53,11 @@ declare global {
     type OneMany = EditOne | EditMany;
     //#endregion 
 
-    //chart: Chart為變數, ChartType為型別
-    const Chart: typeof ChartType2;  //for js 執行的全域變數宣告
-    type ChartType = ChartType2;     //左右相同會出現TS2456   
+    type ChartType = ChartType2;
+    const _Chart: typeof ChartService;
+    type ChartOptions = FrappeOptions;
+    type ChartDataset = FrappeDataset;
+    type ChartKind = FrappeKind;
     
     //dayjs 取代 moment
     type Dayjs = DayjsType; //for ts 編譯的型別宣告    
@@ -75,6 +78,7 @@ declare global {
 
     //擴充 Window 型別
     interface Window {
+        'frappe-charts'?: { Chart: typeof ChartType2 };
         MyValidator: typeof MyValidator;
         MyPjax: MyPjaxApi;
 
@@ -103,7 +107,7 @@ declare global {
         _Assert: typeof _Assert;
         _Browser: typeof _Browser;
         _Btn: typeof _Btn;
-        _Chart: typeof _Chart;
+        _Chart: typeof ChartService;
         _Code: typeof _Code;
         _Date: typeof _Date;
         _Docu: typeof _Docu;

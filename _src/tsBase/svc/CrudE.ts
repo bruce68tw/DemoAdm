@@ -176,8 +176,8 @@ class CrudE {
         } else if (fun === FunEstr.Create || fun === FunEstr.Update) {
             const dataEdit = fun === FunEstr.Create ? '[data-edit=""],[data-edit*=C]' : '[data-edit=""],[data-edit*=U]';
             items.filter(obj => obj.matches('button') || obj.matches(dataEdit)).forEach(obj => _Obj.setEdit(obj, true));
-            _iHtml.setEdits(box, '', true);
-            _iHtml.setEdits(box, dataEdit, false);
+            _iHtml.setEdits(box, '', false);
+            _iHtml.setEdits(box, dataEdit, true);
         }
         box.findAll<HtmlElm>('span.error').forEach(obj => obj.remove());
     }

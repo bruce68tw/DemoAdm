@@ -1,6 +1,7 @@
 class _Pjax {
     private static _onBeforeReplace = (event: Event) => {
         const container = event.target as Element;
+        _Chart.destroyWithin(container);
         _iDate.destroyWithin(container);
         _iHtml.destroyWithin(container);
         _Valid.destroyWithin(container);

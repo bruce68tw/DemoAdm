@@ -1,4 +1,4 @@
-//ÀÉ¦W¬ÛÃö¸ê°T
+//æª”åç›¸é—œè³‡è¨Š
 class _File {
     /**
      * get file name without path

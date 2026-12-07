@@ -1,12 +1,12 @@
 ﻿using Base.Models;
 using Base.Services;
-using BaseApi.Attributes;
+using BaseWeb.Controllers;
 using BaseWeb.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DemoAdm.Controllers
 {
-    public class XpRoleController : MyCrudCtrl
+    public class XpRoleController : BaseCrudCtrl
     {
         public async Task<ActionResult> Read()
         {

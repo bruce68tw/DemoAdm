@@ -1,6 +1,7 @@
 using Base.Enums;
 using Base.Models;
 using BaseApi.Attributes;
+using BaseWeb.Controllers;
 using DemoAdm.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DemoAdm.Controllers
 {
     //[XgLogin]
-    public class ColumnController : MyCrudCtrl
+    public class ColumnController : BaseCrudCtrl
     {
         //顯示查詢畫面
         [XgProgAuth(CrudEnum.Read)]
@@ -33,53 +34,6 @@ namespace DemoAdm.Controllers
         {
             return new ColumnEdit(Ctrl);
         }
-
-        /*
-        //儲存一筆新增的資料
-        [XgProgAuth(CrudEnum.Create)]
-        public async Task<JsonResult> Create(string json)
-        {
-            return Json(await EditSvc().CreateA(_Str.ToJson(json)!));
-        }
-
-        //儲存一筆異動的資料
-        [XgProgAuth(CrudEnum.Update)]
-        public async Task<JsonResult> Update(string key, string json)
-        {
-            return Json(await EditSvc().UpdateA(key, _Str.ToJson(json)!));
-        }
-
-        //刪除一筆資料
-        [XgProgAuth(CrudEnum.Delete)]
-        public async Task<JsonResult> Delete(string key)
-        {
-            return Json(await EditSvc().DeleteA(key));
-        }
-
-        //傳回一筆要修改的資料
-        [HttpPost]
-        [XgProgAuth(CrudEnum.Update)]
-        public async Task<ContentResult> GetUpdJson(string key)
-        {
-            return JsonToCnt(await EditSvc().GetUpdJsonA(key));
-        }
-
-        //傳回一筆要刪除的資料
-        [HttpPost]
-        [XgProgAuth(CrudEnum.View)]
-        public async Task<ContentResult> GetViewJson(string key)
-        {
-            return JsonToCnt(await EditSvc().GetViewJsonA(key));
-        }
-        */
-
-        /*
-        [XgProgAuth(CrudEnum.View)]
-        public IActionResult ViewFile(string table, string fid, string key, string ext)
-        {
-            return FileToResult(_Xp.ViewIssueFile(fid, key, ext));
-        }
-        */
 
     }//class
 }

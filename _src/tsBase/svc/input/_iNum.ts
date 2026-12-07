@@ -1,6 +1,6 @@
-//¼Æ­ÈÄæ¦ì
+//æ•¸å€¼æ¬„ä½
 class _iNum extends _iBase {
-    //ÃB¥~´£¨Ñ¨ç¼Æ¶Ç¦^number
+    //é¡å¤–æä¾›å‡½æ•¸å‚³å›number
     static get2(fid: string, box: HtmlElm): number { return this.getO2(_Obj.get(fid, box)); }
 
     //get value by object

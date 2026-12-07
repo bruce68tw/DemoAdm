@@ -168,6 +168,8 @@ class _Fun {
             }
 
             for (const me of matches) {
+                // 功能連結由事件處理，避免 href="#" 觸發整頁導覽。
+                if (eventName === 'click' && me.matches('a[href]')) event.preventDefault();
                 _Fun.nowElm = me;
                 const fnPath = me.dataAttr(dataName) ?? '';
                 const argsStr = me.dataAttr('args') ?? '';

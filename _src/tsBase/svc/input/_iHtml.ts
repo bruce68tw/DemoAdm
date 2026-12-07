@@ -5,7 +5,10 @@ type HtmlEditorState = {
     uploads: Set<Promise<void>>; requests: Set<AbortController>; uploadError: string;
 };
 
-/** Quill 圖文欄位；原欄位保留 data-fid、HTML 值與驗證規則。 */
+/**
+ * Quill 圖文欄位；原欄位保留 data-fid、HTML 值與驗證規則。
+ * 使用畫面須先載入 /ext/quill.snow-2.0.3.css 與 /ext/quill-2.0.3.min.js。
+ */
 class _iHtml extends _iBase {
     static Filter = '[data-type="html"]';
     private static instances = new Map<HtmlElm, HtmlEditorState>();
@@ -45,7 +48,7 @@ class _iHtml extends _iBase {
         state.quill.enable(state.enabled);
         state.host.findAll<HTMLButtonElement | HTMLSelectElement>('.ql-toolbar button,.ql-toolbar select')
             .forEach(control => control.disabled = !state.enabled);
-        state.host.classList.toggle('xi-read', !state.enabled);
+        state.host.classList.toggle('xi-read2', !state.enabled);
     }
 
     /** 逐欄比對 subFilter，避免逗號 selector 擴大選取範圍。 */
@@ -89,6 +92,9 @@ class _iHtml extends _iBase {
     private static ensure(source: HtmlElm, height = 200): HtmlEditorState {
         const existing = this.instances.get(source);
         if (existing) return existing;
+        if (typeof Quill === 'undefined') {
+            throw new Error('Load ext/quill-2.0.3.min.js and ext/quill.snow-2.0.3.css before initializing HTML fields.');
+        }
         const originalHtml = this.input(source)?.value ?? source.html();
         const host = document.createElement('div');
         host.className = 'xd-quill';

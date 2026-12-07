@@ -1,4 +1,4 @@
-//°²©w, ¥Î©ó³æ¤¸´ú¸Õ
+//å‡å®š, ç”¨æ–¼å–®å…ƒæ¸¬è©¦
 class _Assert {
     static echo(msg: string): void {
         _Error.log('_assert.js ' + msg);

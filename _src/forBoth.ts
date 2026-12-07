@@ -1,5 +1,5 @@
 //編輯 & 建置都需要此檔案
-//for gulp 寫入 base.min.js
+//由 Vite 建置為 base.min.js
 import "./tsBase/enum/EditModeEstr";
 import "./tsBase/enum/FunEstr";
 import "./tsBase/enum/InputTypeEstr";

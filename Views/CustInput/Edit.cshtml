@@ -1,0 +1,19 @@
+<form id='eform' class='x-form'>
+    <vc:xi-text dto='new() { Title = "Id", Fid = "Id", MaxLen = 10, Required = true, Edit = "C" }' />
+    <vc:xi-check dto='new() { Title = "核取方塊", Fid = "FldCheck", TitleTip = "核取方塊輸入" }' />
+    <vc:xi-date dto='new() { Title = "日期", Fid = "FldDate", TitleTip = "日期輸入" }' />
+    <vc:xi-dt dto='new() { Title = "日期時間", Fid = "FldDt", Cols = "2,8", MinuteStep = 1 }' />
+    <vc:xi-dec dto='new() { Title = "小數", Fid = "FldDec", Cols = "2,6", Width = 100 }' />
+    <vc:xi-int dto='new() { Title = "整數", Fid = "FldInt", Cols = "2,6", Width = 100, Min = 2, Max = 10 }' />
+    <vc:xi-file dto='new() { Title = "檔案", Fid = "FldFile", Table = "CustInput", MaxSize = 1, FileType = UpFileTypeEnum.All }' />
+
+    <vc:xi-html dto='new() { Title = "圖文內容", Fid = "FldHtml", Cols = "2,9" }' />
+    <vc:xi-radio dto='new() { Title = "單選項目", Fid = "FldRadio", Rows = ViewBag.Radios }' />
+    <vc:xi-read dto='new() { Title = "唯讀文字", Fid = "FldRead", Value = "label" }' />
+    <vc:xi-select dto='new() { Title = "下拉選單", Fid = "FldSelect", Rows = ViewBag.Selects }' />
+    <vc:xi-text dto='new() { Title = "文字", Fid = "FldText", MaxLen = 20, Required = true }' />
+    <vc:xi-textarea dto='new() { Title = "多行文字", Fid = "FldTextarea", MaxLen = 255, Required = true, Cols = "2,9" }' />
+</form>
+<vc:xg-save2 />
+
+
