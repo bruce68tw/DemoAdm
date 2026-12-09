@@ -83,7 +83,7 @@ namespace DemoAdm.Controllers
         /*
         public JsonResult SetStatus(string key, bool status)
         {
-            return Json(_Db.SetRowStatus("dbo.[Table]", "Id", key, status));
+            return Json(_Db.SetRowStatus("dbo.Table2", "Id", key, status));
         }
         */
 

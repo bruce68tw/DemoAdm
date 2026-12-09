@@ -10,14 +10,14 @@ namespace DemoAdm.Services
         {
             return new EditDto
             {
-                Table = "dbo.[Table]",
+                Table = "dbo.Table2",
                 PkeyFid = "Id",
                 Col4 = null,
                 ReadSql = $@"
 select t.*, 
-    CreatorName=u.Name, 
+    u.Name as CreatorName, 
     {_Fun.FidUser}=u.Id, {_Fun.FidDept}=u.DeptId
-from dbo.[Table] t
+from dbo.Table2 t
 join dbo.Project p on t.ProjectId=p.Id
 left join dbo.XpUser u on p.Creator=u.Id
 where t.Id=@Id
@@ -34,7 +34,7 @@ where t.Id=@Id
                 Childs = [
                     new()
                     {
-                        Table = "dbo.[Column]",
+                        Table = "dbo.Column2",
                         PkeyFid = "Id",
                         FkeyFid = "TableId",
                         OrderBy = "Sort",

@@ -13,18 +13,18 @@ namespace DemoAdm.Services
             //修改:改成實際要寫入的資料表資訊
             return new EditDto()
             {                
-                Table = "dbo.[Column]",
+                Table = "dbo.Column2",
                 PkeyFid = "Id",
                 Col4 = null,    //Creator,Created,Reviser,Revised 4個欄位
 
                 //修改:如果單筆資料有join, 則必須寫ReadSql, 否則不必, _Fun.FidUser、_Fun.FidDept用來控制資料權限
                 ReadSql = $@"
 select c.*,
-    CreatorName=u.Name,
+    u.Name as CreatorName,
     p.Code as ProjectCode, t.Code as TableCode,    
     {_Fun.FidUser}=u.Id, {_Fun.FidDept}=u.DeptId
-from dbo.[Column] c
-join dbo.[Table] t on t.Id=c.TableId
+from dbo.Column2 c
+join dbo.Table2 t on t.Id=c.TableId
 join dbo.Project p on p.Id=t.ProjectId
 left join dbo.XpUser u on p.Creator=u.Id
 where c.Id=@Id

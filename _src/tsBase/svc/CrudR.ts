@@ -259,13 +259,13 @@ class CrudR {
     }
 
     dtStatusName(value: StrNum): string {
-        return value == '1'
+        return _Str.toBool(value)
             ? '<span>' + _BR.StatusYes + '</span>'
             : '<span class="text-danger">' + _BR.StatusNo + '</span>';
     }
 
     dtYesEmpty(value: StrNum): string {
-        return value == '1' ? _BR.Yes : '';
+        return _Str.toBool(value) ? _BR.Yes : '';
     }
 
     //顯示紅色文字 by status

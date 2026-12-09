@@ -120,10 +120,12 @@ function write(context, fileName, source) {
     context.emitFile({ type: 'asset', fileName, source });
 }
 
-async function writeJs(context, sources, output) {
+async function writeJs(context, sources, output, inputMap) {
     const result = await minify(sources, {
         ecma: 2019,
         sourceMap: {
+            content: inputMap,
+            includeSources: true,
             filename: path.basename(output),
             url: path.basename(output) + '.map',
         },
@@ -135,16 +137,24 @@ async function writeJs(context, sources, output) {
 // 每個 TS 各自編譯成一個 JS，不把共用 base 再打包一次。
 async function compileTsDirectory(context, sourceDirectory, outputDirectory) {
     for (const file of listFiles(context, sourceDirectory, '.ts')) {
-        const result = ts.transpileModule(read(context, file), {
+        const originalSource = read(context, file);
+        const result = ts.transpileModule(originalSource, {
             fileName: file,
             compilerOptions: {
                 target: ts.ScriptTarget.ES2019,
                 module: ts.ModuleKind.None,
+                sourceMap: true,
+                inlineSources: true,
             },
         });
-        const source = '(function(){\n' + result.outputText + '\n})();';
+        const source = '(function(){\n' + result.outputText.replace(/^\/\/# sourceMappingURL=.*$/m, '') + '\n})();';
+        const inputMap = JSON.parse(result.sourceMapText);
+        inputMap.sources = [file];
+        inputMap.sourcesContent = [originalSource];
+        // IIFE 開頭多一行，讓壓縮後的位置仍對應原始 TS。
+        inputMap.mappings = ';' + inputMap.mappings;
         const output = `${outputDirectory}/${path.basename(file, '.ts')}.js`;
-        await writeJs(context, { [file]: source }, output);
+        await writeJs(context, { [file]: source }, output, inputMap);
     }
 }
 

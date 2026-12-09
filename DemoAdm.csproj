@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+	<SatelliteResourceLanguages>zh-TW</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,5 +39,16 @@
     <ProjectReference Include="..\Base\Base\Base.csproj" />
     <ProjectReference Include="..\Base\MsOffice\MsOffice.csproj" />
   </ItemGroup>
+
+  <!-- 共用專案的 _ViewImports 供各自 Razor 編譯使用，不複製到主網站。 -->
+  <Target Name="ExcludeSharedViewImportsFromPublish" BeforeTargets="_HandleFileConflictsForPublish">
+    <PropertyGroup>
+      <_BaseWebViewImports>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../Base/BaseWeb/Views/_ViewImports.cshtml'))</_BaseWebViewImports>
+      <_BaseFlowViewImports>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../Base/BaseFlow/Views/_ViewImports.cshtml'))</_BaseFlowViewImports>
+    </PropertyGroup>
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.FullPath)' == '$(_BaseWebViewImports)' Or&#xD;&#xA;                   '%(ResolvedFileToPublish.FullPath)' == '$(_BaseFlowViewImports)'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

@@ -14,11 +14,11 @@ namespace DemoAdm.Services
         {
             ReadSql = @"
 select 
-    CreatorName=u.Name,
+    u.Name as CreatorName,
     p.Code as ProjectCode, p.DbName,
     a.Code, a.Name, a.TranLog,
     a.Status, a.Id
-from dbo.[Table] a
+from dbo.Table2 a
 inner join dbo.Project p on p.Id=a.ProjectId
 left join dbo.XpUser u on p.Creator=u.Id
 order by p.Id, a.Code
@@ -27,7 +27,7 @@ order by p.Id, a.Code
 select 
     a.Code, a.Name,  
     p.Code as ProjectCode, p.DbName
-from dbo.[Table] a
+from dbo.Table2 a
 inner join dbo.Project p on p.Id=a.ProjectId
 left join dbo.XpUser u on p.Creator=u.Id
 order by p.Id, a.Code

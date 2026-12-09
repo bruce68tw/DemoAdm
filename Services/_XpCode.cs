@@ -55,30 +55,6 @@ order by Sort
 
         #endregion
 
-        /* remark
-        public static async Task<List<IdStrDto>> TableToCodesA(string table, Db? db = null)
-        {
-            var sql = $@"
-select 
-    Id, Name as Str
-from dbo.[{table}]
-order by Id
-";
-            return await SqlToCodesA(sql, db);
-        }
-
-        //get code table rows for 下拉式欄位
-        public static async Task<List<IdStrDto>> SqlToCodesA(string sql, Db? db = null)
-        {
-            var emptyDb = false;
-            _Fun.CheckOpenDb(ref db, ref emptyDb);
-
-            var rows = await db.GetModelsA<IdStrDto>(sql);
-            await _Fun.CheckCloseDbA(db, emptyDb);
-            return rows;
-        }
-        */
-
         #region 2.XpCode to codes
 
         //讀取 XpCode.Type='InputType' and Ext = 'Q'
@@ -237,7 +213,7 @@ order by Sort
         #endregion
 
         /// <summary>
-        /// [Table] to Codes, called by XpCodeController
+        /// Table to Codes, called by XpCodeController
         /// </summary>
         /// <param name="projectId"></param>
         /// <param name="db"></param>
@@ -250,7 +226,7 @@ order by Sort
             var sql = $@"
 select 
     Id, Code as Str
-from dbo.[Table]
+from dbo.Table2
 where ProjectId=@Id
 order by Code
 ";
