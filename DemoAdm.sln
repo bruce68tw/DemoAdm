@@ -19,6 +19,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DbAdm", "..\DbAdm\DbAdm.csp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TourAiAdm", "..\TourAiAdm\TourAiAdm.csproj", "{D0DDD052-BCF2-3F9C-CB21-AD9F6F465A1D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TplMvc", "..\TplMvc\TplMvc.csproj", "{65A40937-C22F-49E1-B813-91C45407AAA8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GenCrud", "..\GenCrud\GenCrud.csproj", "{F1710B59-2456-4748-9D3B-91E70BDA18EE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -91,6 +95,22 @@ Global
 		{D0DDD052-BCF2-3F9C-CB21-AD9F6F465A1D}.Debug-Local|Any CPU.Build.0 = Debug|Any CPU
 		{D0DDD052-BCF2-3F9C-CB21-AD9F6F465A1D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D0DDD052-BCF2-3F9C-CB21-AD9F6F465A1D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Debug-IP|Any CPU.ActiveCfg = Debug|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Debug-IP|Any CPU.Build.0 = Debug|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Debug-Local|Any CPU.ActiveCfg = Debug|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Debug-Local|Any CPU.Build.0 = Debug|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{65A40937-C22F-49E1-B813-91C45407AAA8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Debug-IP|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Debug-IP|Any CPU.Build.0 = Debug|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Debug-Local|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Debug-Local|Any CPU.Build.0 = Debug|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F1710B59-2456-4748-9D3B-91E70BDA18EE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
